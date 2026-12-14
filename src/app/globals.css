@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif-display: var(--font-serif-display), "Cormorant Garamond", Georgia, serif;
-  --font-sans-vi: var(--font-sans-vi), "Be Vietnam Pro", system-ui, sans-serif;
+  --font-display: var(--next-font-display), "Playfair Display", Georgia, serif;
+  --font-sans: var(--next-font-sans), "Be Vietnam Pro", system-ui, sans-serif;
 }
 
 @layer base {
   html,
   body {
-    font-family: var(--font-sans-vi), "Be Vietnam Pro", system-ui, sans-serif;
+    font-family: var(--next-font-sans), "Be Vietnam Pro", system-ui, sans-serif;
     background-color: #09090b;
     color: #fef3c7;
     overflow-x: hidden;
@@ -17,7 +17,8 @@
 }
 
 .font-display {
-  font-family: var(--font-serif-display), "Cormorant Garamond", Georgia, serif;
+  font-family: var(--next-font-display), "Playfair Display", Georgia, serif;
+  font-variant-numeric: lining-nums;
 }
 
 .moonlit-bg {
