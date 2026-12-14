@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif-display: var(--font-serif-display), "Cormorant Garamond", Georgia, serif;
+  --font-sans-vi: var(--font-sans-vi), "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans-vi), "Be Vietnam Pro", system-ui, sans-serif;
+    background-color: #09090b;
+    color: #fef3c7;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.moonlit-bg {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(217, 178, 108, 0.14), transparent 55%),
+    radial-gradient(circle at 80% 100%, rgba(127, 29, 29, 0.16), transparent 50%),
+    linear-gradient(180deg, #0b0b10 0%, #09090b 65%, #110c10 100%);
+}
+
+.night-bg {
+  background:
+    radial-gradient(circle at 50% 10%, rgba(99, 102, 241, 0.16), transparent 50%),
+    radial-gradient(circle at 50% 90%, rgba(30, 27, 75, 0.35), transparent 55%),
+    linear-gradient(180deg, #06070f 0%, #0a0c1a 60%, #05060c 100%);
+}
+
+.day-bg {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.16), transparent 55%),
+    radial-gradient(circle at 20% 90%, rgba(120, 53, 15, 0.18), transparent 50%),
+    linear-gradient(180deg, #14100c 0%, #0d0b0a 65%, #09090b 100%);
+}
+
+.gilded-panel {
+  background: linear-gradient(180deg, rgba(24, 22, 28, 0.88), rgba(14, 13, 18, 0.94));
+  border: 1px solid rgba(217, 178, 108, 0.28);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 178, 108, 0.3);
+  border-radius: 9999px;
+}
