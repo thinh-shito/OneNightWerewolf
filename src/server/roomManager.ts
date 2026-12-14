@@ -1,0 +1,627 @@
+import crypto from 'crypto';
+import { getRecommendedDeck, validateDeck } from '../shared/deckValidation';
+import { getRoleById } from '../shared/roles.registry';
+import type {
+  ChatMessage,
+  ClientGameView,
+  ClientNightView,
+  EndgameResult,
+  GamePhase,
+  NightActionPayload,
+  PublicPlayer,
+  RoomSettings,
+} from '../shared/types';
+import {
+  type EngineGameState,
+  applyNightAction,
+  castVote,
+  dealGame,
+  getActionTypeForStep,
+  getActiveActorsForStep,
+  prepareNightStep,
+  resolveStepTimeout,
+  resolveVotesAndWinners,
+  stepResultKey,
+} from './gameEngine';
+
+export interface ServerPlayer {
+  id: string;
+  name: string;
+  sessionToken: string;
+  socketId: string | null;
+  isConnected: boolean;
+  joinedAt: number;
+  isReady: boolean;
+  hasConfirmedCurtain: boolean;
+  wantsEarlyVote: boolean;
+  disconnectTimer?: ReturnType<typeof setTimeout>;
+}
+
+export interface ServerRoom {
+  roomCode: string;
+  phase: GamePhase;
+  hostPlayerId: string;
+  players: ServerPlayer[];
+  selectedDeck: string[];
+  settings: RoomSettings;
+  phaseEndsAt: number | null;
+  game: EngineGameState | null;
+  endgame: EndgameResult | null;
+  chat: ChatMessage[];
+  lastActivityAt: number;
+  phaseTimer?: ReturnType<typeof setTimeout>;
+}
+
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+export const RULES_REVIEW_SECONDS = 20;
+export const VOTING_SECONDS = 20;
+export const HOST_MIGRATION_GRACE_MS = 15_000;
+
+export class RoomManager {
+  private rooms = new Map<string, ServerRoom>();
+  private socketIndex = new Map<string, { roomCode: string; playerId: string }>();
+
+  getRoom(roomCode: string): ServerRoom | undefined {
+    return this.rooms.get(roomCode.toUpperCase());
+  }
+
+  getAllRooms(): ServerRoom[] {
+    return Array.from(this.rooms.values());
+  }
+
+  getSocketSession(socketId: string): { roomCode: string; playerId: string } | undefined {
+    return this.socketIndex.get(socketId);
+  }
+
+  private generateRoomCode(): string {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += ROOM_CODE_ALPHABET[crypto.randomInt(ROOM_CODE_ALPHABET.length)];
+      }
+      if (!this.rooms.has(code)) return code;
+    }
+    throw new Error('Could not generate unique room code');
+  }
+
+  touch(room: ServerRoom, now: number = Date.now()): void {
+    room.lastActivityAt = now;
+  }
+
+  createRoom(
+    playerName: string,
+    socketId: string | null,
+    now: number = Date.now()
+  ): { room: ServerRoom; player: ServerPlayer } {
+    const cleanName = playerName.trim().slice(0, 24);
+    if (!cleanName) {
+      throw new Error('Vui lòng nhập tên hiển thị.');
+    }
+
+    const roomCode = this.generateRoomCode();
+    const player: ServerPlayer = {
+      id: crypto.randomUUID(),
+      name: cleanName,
+      sessionToken: crypto.randomUUID(),
+      socketId,
+      isConnected: true,
+      joinedAt: now,
+      isReady: false,
+      hasConfirmedCurtain: false,
+      wantsEarlyVote: false,
+    };
+
+    const room: ServerRoom = {
+      roomCode,
+      phase: 'LOBBY',
+      hostPlayerId: player.id,
+      players: [player],
+      selectedDeck: getRecommendedDeck(3),
+      settings: {
+        dayDurationSeconds: 300,
+        nightStepSeconds: 15,
+      },
+      phaseEndsAt: null,
+      game: null,
+      endgame: null,
+      chat: [],
+      lastActivityAt: now,
+    };
+
+    this.rooms.set(roomCode, room);
+    if (socketId) {
+      this.socketIndex.set(socketId, { roomCode, playerId: player.id });
+    }
+
+    return { room, player };
+  }
+
+  joinRoom(
+    roomCode: string,
+    playerName: string,
+    socketId: string | null,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string; room?: ServerRoom; player?: ServerPlayer } {
+    const room = this.getRoom(roomCode);
+    if (!room) {
+      return { ok: false, errorVi: 'Không tìm thấy phòng với mã này.' };
+    }
+    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
+      return { ok: false, errorVi: 'Phòng đang trong ván đấu, không thể tham gia lúc này.' };
+    }
+    if (room.players.length >= 10) {
+      return { ok: false, errorVi: 'Phòng đã đủ tối đa 10 người chơi.' };
+    }
+
+    const cleanName = playerName.trim().slice(0, 24);
+    if (!cleanName) {
+      return { ok: false, errorVi: 'Vui lòng nhập tên hiển thị.' };
+    }
+
+    const duplicate = room.players.some(
+      (p) => p.name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, errorVi: 'Tên này đã có người dùng trong phòng, hãy chọn tên khác.' };
+    }
+
+    const player: ServerPlayer = {
+      id: crypto.randomUUID(),
+      name: cleanName,
+      sessionToken: crypto.randomUUID(),
+      socketId,
+      isConnected: true,
+      joinedAt: now,
+      isReady: false,
+      hasConfirmedCurtain: false,
+      wantsEarlyVote: false,
+    };
+
+    room.players.push(player);
+    // Keep recommended deck aligned while in lobby
+    if (room.phase === 'LOBBY' && room.players.length >= 3) {
+      room.selectedDeck = getRecommendedDeck(room.players.length);
+    }
+    this.touch(room, now);
+    if (socketId) {
+      this.socketIndex.set(socketId, { roomCode: room.roomCode, playerId: player.id });
+    }
+
+    return { ok: true, room, player };
+  }
+
+  reconnectPlayer(
+    roomCode: string,
+    sessionToken: string,
+    socketId: string | null,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string; room?: ServerRoom; player?: ServerPlayer } {
+    const room = this.getRoom(roomCode);
+    if (!room) {
+      return { ok: false, errorVi: 'Phòng không còn tồn tại.' };
+    }
+    const player = room.players.find((p) => p.sessionToken === sessionToken);
+    if (!player) {
+      return { ok: false, errorVi: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
+    }
+
+    if (player.disconnectTimer) {
+      clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = undefined;
+    }
+    if (player.socketId) {
+      this.socketIndex.delete(player.socketId);
+    }
+
+    player.socketId = socketId;
+    player.isConnected = true;
+    this.touch(room, now);
+    if (socketId) {
+      this.socketIndex.set(socketId, { roomCode: room.roomCode, playerId: player.id });
+    }
+
+    return { ok: true, room, player };
+  }
+
+  markDisconnected(
+    socketId: string,
+    onHostMigrated?: (room: ServerRoom, newHost: ServerPlayer) => void,
+    graceMs: number = HOST_MIGRATION_GRACE_MS
+  ): { room?: ServerRoom; player?: ServerPlayer } {
+    const session = this.socketIndex.get(socketId);
+    if (!session) return {};
+    this.socketIndex.delete(socketId);
+
+    const room = this.getRoom(session.roomCode);
+    if (!room) return {};
+    const player = room.players.find((p) => p.id === session.playerId);
+    if (!player) return {};
+
+    // Ignore stale socket disconnect if player already reconnected on a newer socket
+    if (player.socketId !== socketId) return {};
+
+    player.socketId = null;
+    player.isConnected = false;
+
+    if (room.hostPlayerId === player.id) {
+      if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = setTimeout(() => {
+        if (!player.isConnected && room.hostPlayerId === player.id) {
+          const newHost = this.migrateHost(room);
+          if (newHost && onHostMigrated) {
+            onHostMigrated(room, newHost);
+          }
+        }
+      }, graceMs);
+    }
+
+    return { room, player };
+  }
+
+  leaveRoom(
+    roomCode: string,
+    playerId: string
+  ): { room?: ServerRoom; closed?: boolean; newHost?: ServerPlayer | null } {
+    const room = this.getRoom(roomCode);
+    if (!room) return {};
+    const idx = room.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return {};
+
+    const [removed] = room.players.splice(idx, 1);
+    if (removed.disconnectTimer) clearTimeout(removed.disconnectTimer);
+    if (removed.socketId) this.socketIndex.delete(removed.socketId);
+
+    if (room.players.length === 0) {
+      this.deleteRoom(room.roomCode);
+      return { closed: true };
+    }
+
+    let newHost: ServerPlayer | null = null;
+    if (room.hostPlayerId === removed.id) {
+      newHost = this.migrateHost(room);
+    }
+
+    this.touch(room);
+    return { room, closed: false, newHost };
+  }
+
+  migrateHost(room: ServerRoom): ServerPlayer | null {
+    const candidate =
+      room.players
+        .filter((p) => p.isConnected && p.id !== room.hostPlayerId)
+        .sort((a, b) => a.joinedAt - b.joinedAt)[0] ??
+      room.players
+        .filter((p) => p.id !== room.hostPlayerId)
+        .sort((a, b) => a.joinedAt - b.joinedAt)[0];
+
+    if (!candidate) return null;
+    room.hostPlayerId = candidate.id;
+    this.touch(room);
+    return candidate;
+  }
+
+  deleteRoom(roomCode: string): void {
+    const room = this.rooms.get(roomCode);
+    if (!room) return;
+    if (room.phaseTimer) clearTimeout(room.phaseTimer);
+    for (const p of room.players) {
+      if (p.disconnectTimer) clearTimeout(p.disconnectTimer);
+      if (p.socketId) this.socketIndex.delete(p.socketId);
+    }
+    this.rooms.delete(roomCode);
+  }
+
+  sweepInactiveRooms(now: number = Date.now()): string[] {
+    const deleted: string[] = [];
+    for (const [code, room] of this.rooms.entries()) {
+      if (now - room.lastActivityAt > ROOM_IDLE_TTL_MS) {
+        this.deleteRoom(code);
+        deleted.push(code);
+      }
+    }
+    return deleted;
+  }
+
+  // --- Phase Transitions ---
+
+  openDeckSetup(room: ServerRoom, actorId: string): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền thiết lập bộ bài.' };
+    }
+    if (room.players.length < 3 || room.players.length > 10) {
+      return { ok: false, errorVi: 'Cần từ 3 đến 10 người chơi để bắt đầu.' };
+    }
+    room.phase = 'DECK_SETUP';
+    const validation = validateDeck(room.selectedDeck, room.players.length);
+    if (!validation.valid) {
+      room.selectedDeck = getRecommendedDeck(room.players.length);
+    }
+    this.touch(room);
+    return { ok: true };
+  }
+
+  updateDeck(
+    room: ServerRoom,
+    actorId: string,
+    selectedDeck: string[]
+  ): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền thay đổi bộ bài.' };
+    }
+    if (room.phase !== 'DECK_SETUP') {
+      return { ok: false, errorVi: 'Chỉ có thể chỉnh sửa bộ bài ở màn hình Thiết Lập.' };
+    }
+    room.selectedDeck = [...selectedDeck];
+    this.touch(room);
+    return { ok: true };
+  }
+
+  updateSettings(
+    room: ServerRoom,
+    actorId: string,
+    patch: Partial<RoomSettings>
+  ): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền đổi cài đặt.' };
+    }
+    if (
+      patch.dayDurationSeconds &&
+      [180, 300, 420, 600].includes(patch.dayDurationSeconds)
+    ) {
+      room.settings.dayDurationSeconds = patch.dayDurationSeconds;
+    }
+    if (patch.nightStepSeconds && [10, 15, 20].includes(patch.nightStepSeconds)) {
+      room.settings.nightStepSeconds = patch.nightStepSeconds;
+    }
+    this.touch(room);
+    return { ok: true };
+  }
+
+  startRulesReview(
+    room: ServerRoom,
+    actorId: string,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có thể bắt đầu ván chơi.' };
+    }
+    const validation = validateDeck(room.selectedDeck, room.players.length);
+    if (!validation.valid) {
+      return { ok: false, errorVi: validation.issues[0]?.messageVi ?? 'Bộ bài không hợp lệ.' };
+    }
+    room.phase = 'RULES_REVIEW';
+    room.phaseEndsAt = now + RULES_REVIEW_SECONDS * 1000;
+    room.endgame = null;
+    room.game = null;
+    for (const p of room.players) {
+      p.isReady = false;
+      p.hasConfirmedCurtain = false;
+      p.wantsEarlyVote = false;
+    }
+    this.touch(room, now);
+    return { ok: true };
+  }
+
+  startCurtainPeek(
+    room: ServerRoom,
+    rng: () => number = Math.random,
+    now: number = Date.now()
+  ): void {
+    room.game = dealGame(
+      room.players.map((p) => ({ id: p.id, name: p.name })),
+      room.selectedDeck,
+      rng
+    );
+    room.phase = 'CURTAIN_PEEK';
+    room.phaseEndsAt = null;
+    for (const p of room.players) {
+      p.hasConfirmedCurtain = false;
+    }
+    this.touch(room, now);
+  }
+
+  startNightStep(room: ServerRoom, stepIndex: number, now: number = Date.now()): boolean {
+    if (!room.game) return false;
+    if (stepIndex >= room.game.schedule.length) {
+      this.startDayPhase(room, now);
+      return false;
+    }
+    room.phase = 'NIGHT';
+    prepareNightStep(room.game, stepIndex);
+    const currentStep = room.game.schedule[stepIndex];
+    const stepSeconds =
+      currentStep.stepId === '1'
+        ? Math.max(20, room.settings.nightStepSeconds)
+        : room.settings.nightStepSeconds;
+    room.phaseEndsAt = now + stepSeconds * 1000;
+    this.touch(room, now);
+    return true;
+  }
+
+  handleNightAction(
+    room: ServerRoom,
+    playerId: string,
+    payload: NightActionPayload
+  ): { ok: boolean; errorVi?: string } {
+    if (room.phase !== 'NIGHT' || !room.game) {
+      return { ok: false, errorVi: 'Hiện không phải giai đoạn Ban Đêm.' };
+    }
+    this.touch(room);
+    const outcome = applyNightAction(room.game, playerId, payload);
+    return { ok: outcome.ok, errorVi: outcome.errorVi };
+  }
+
+  finishCurrentNightStep(room: ServerRoom, now: number = Date.now()): boolean {
+    if (!room.game || room.phase !== 'NIGHT') return false;
+    resolveStepTimeout(room.game);
+    return this.startNightStep(room, room.game.currentStepIndex + 1, now);
+  }
+
+  startDayPhase(room: ServerRoom, now: number = Date.now()): void {
+    room.phase = 'DAY';
+    room.phaseEndsAt = now + room.settings.dayDurationSeconds * 1000;
+    for (const p of room.players) {
+      p.wantsEarlyVote = false;
+    }
+    this.touch(room, now);
+  }
+
+  startVotingPhase(room: ServerRoom, now: number = Date.now()): void {
+    room.phase = 'VOTING';
+    room.phaseEndsAt = now + VOTING_SECONDS * 1000;
+    if (room.game) {
+      room.game.votes = {};
+    }
+    this.touch(room, now);
+  }
+
+  handleCastVote(
+    room: ServerRoom,
+    voterId: string,
+    targetPlayerId: string
+  ): { ok: boolean; errorVi?: string; allVoted?: boolean } {
+    if (room.phase !== 'VOTING' || !room.game) {
+      return { ok: false, errorVi: 'Hiện không phải giai đoạn Bỏ Phiếu.' };
+    }
+    const res = castVote(room.game, voterId, targetPlayerId);
+    if (!res.ok) return res;
+    this.touch(room);
+    const connectedIds = room.players.filter((p) => p.isConnected).map((p) => p.id);
+    const allVoted =
+      connectedIds.length > 0 && connectedIds.every((id) => Boolean(room.game!.votes[id]));
+    return { ok: true, allVoted };
+  }
+
+  finishVotingToEndgame(room: ServerRoom, now: number = Date.now()): void {
+    if (!room.game) return;
+    room.endgame = resolveVotesAndWinners(room.game);
+    room.phase = 'ENDGAME';
+    room.phaseEndsAt = null;
+    this.touch(room, now);
+  }
+
+  playAgain(room: ServerRoom, actorId: string): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có thể bắt đầu ván mới.' };
+    }
+    room.phase = 'DECK_SETUP';
+    room.game = null;
+    room.endgame = null;
+    room.phaseEndsAt = null;
+    for (const p of room.players) {
+      p.isReady = false;
+      p.hasConfirmedCurtain = false;
+      p.wantsEarlyVote = false;
+    }
+    const validation = validateDeck(room.selectedDeck, room.players.length);
+    if (!validation.valid) {
+      room.selectedDeck = getRecommendedDeck(room.players.length);
+    }
+    this.touch(room);
+    return { ok: true };
+  }
+
+  addChatMessage(
+    room: ServerRoom,
+    playerId: string,
+    text: string,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string } {
+    const clean = text.trim().slice(0, 300);
+    if (!clean) return { ok: false, errorVi: 'Tin nhắn không được để trống.' };
+    const player = room.players.find((p) => p.id === playerId);
+    if (!player) return { ok: false, errorVi: 'Không tìm thấy người chơi.' };
+
+    room.chat.push({
+      id: crypto.randomUUID(),
+      playerId: player.id,
+      playerName: player.name,
+      text: clean,
+      createdAt: now,
+    });
+    if (room.chat.length > 100) {
+      room.chat = room.chat.slice(-100);
+    }
+    this.touch(room, now);
+    return { ok: true };
+  }
+
+  // --- Strict Anti-Cheat Client Projection ---
+
+  projectRoomForPlayer(
+    room: ServerRoom,
+    playerId: string,
+    now: number = Date.now()
+  ): ClientGameView {
+    const publicPlayers: PublicPlayer[] = room.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      isHost: p.id === room.hostPlayerId,
+      isConnected: p.isConnected,
+      isReady: p.isReady,
+      hasConfirmedCurtain: p.hasConfirmedCurtain,
+      wantsEarlyVote: p.wantsEarlyVote,
+      hasVoted: Boolean(room.game?.votes[p.id]),
+    }));
+
+    // ONLY reveal myInitialRoleId during CURTAIN_PEEK (locked during DAY/VOTING)
+    const myInitialRoleId =
+      room.phase === 'CURTAIN_PEEK' && room.game
+        ? room.game.initialRoles[playerId] ?? null
+        : null;
+
+    // ONLY project night view for current step; hide everything for non-active players
+    let nightView: ClientNightView | null = null;
+    if (room.phase === 'NIGHT' && room.game && room.game.currentStepIndex >= 0) {
+      const currentStep = room.game.schedule[room.game.currentStepIndex];
+      const actors = getActiveActorsForStep(room.game, currentStep.stepId);
+      const isMyTurn = actors.includes(playerId);
+
+      let myActionType = null;
+      let myPromptVi: string | null = null;
+      let myResult = null;
+
+      if (isMyTurn) {
+        myActionType = getActionTypeForStep(room.game, currentStep.stepId, playerId);
+        myResult = room.game.stepResults[stepResultKey(currentStep.stepId, playerId)] ?? null;
+        const promptRoleId =
+          currentStep.stepId === '1' && myResult?.doppelgangerCopiedRoleId
+            ? myResult.doppelgangerCopiedRoleId
+            : currentStep.roleId;
+        myPromptVi =
+          getRoleById(promptRoleId).nightPromptVi ??
+          'Thực hiện kỹ năng ban đêm của bạn.';
+      }
+
+      nightView = {
+        schedule: room.game.schedule,
+        currentStepIndex: room.game.currentStepIndex,
+        currentStep,
+        isMyTurn,
+        myActionType,
+        myPromptVi,
+        myResult,
+        hasCenterWolf: room.game.hasCenterWolf,
+        centerCardCount: room.game.centerCards.length,
+      };
+    }
+
+    return {
+      roomCode: room.roomCode,
+      phase: room.phase,
+      myPlayerId: playerId,
+      players: publicPlayers,
+      selectedDeck: [...room.selectedDeck],
+      settings: { ...room.settings },
+      phaseEndsAt: room.phaseEndsAt,
+      serverNow: now,
+      myInitialRoleId,
+      night: nightView,
+      chat: room.chat.slice(-60),
+      myVoteTargetId:
+        room.phase === 'VOTING' && room.game ? room.game.votes[playerId] ?? null : null,
+      endgame: room.phase === 'ENDGAME' ? room.endgame : null,
+    };
+  }
+}

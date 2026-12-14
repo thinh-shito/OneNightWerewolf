@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { ROOM_IDLE_TTL_MS, RoomManager } from '../src/server/roomManager';
+
+describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', () => {
+  it('isolates multiple concurrent rooms and supports sessionToken auto-reconnect', () => {
+    const rm = new RoomManager();
+    const { room: r1, player: host1 } = rm.createRoom('An', 'sock-1');
+    const { room: r2 } = rm.createRoom('Binh', 'sock-2');
+    expect(r1.roomCode).not.toBe(r2.roomCode);
+
+    const joinRes = rm.joinRoom(r1.roomCode, 'Chi', 'sock-3');
+    expect(joinRes.ok).toBe(true);
+
+    // Disconnect and reconnect Chi with sessionToken
+    rm.markDisconnected('sock-3');
+    expect(r1.players.find((p) => p.id === joinRes.player!.id)!.isConnected).toBe(false);
+
+    const recon = rm.reconnectPlayer(r1.roomCode, joinRes.player!.sessionToken, 'sock-3-new');
+    expect(recon.ok).toBe(true);
+    expect(recon.player!.id).toBe(joinRes.player!.id);
+    expect(recon.player!.isConnected).toBe(true);
+    expect(r1.hostPlayerId).toBe(host1.id);
+  });
+
+  it('automatically migrates host when host leaves', () => {
+    const rm = new RoomManager();
+    const { room, player: host } = rm.createRoom('Host', 's1', 1000);
+    const p2 = rm.joinRoom(room.roomCode, 'Second', 's2', 2000).player!;
+    rm.joinRoom(room.roomCode, 'Third', 's3', 3000);
+
+    const leaveRes = rm.leaveRoom(room.roomCode, host.id);
+    expect(leaveRes.closed).toBe(false);
+    expect(leaveRes.newHost?.id).toBe(p2.id);
+    expect(room.hostPlayerId).toBe(p2.id);
+  });
+
+  it('garbage-collects rooms inactive for more than 2 hours', () => {
+    const rm = new RoomManager();
+    const start = 1_000_000;
+    const { room: stale } = rm.createRoom('Stale', 's1', start);
+    const { room: active } = rm.createRoom('Active', 's2', start + ROOM_IDLE_TTL_MS - 10_000);
+
+    const deleted = rm.sweepInactiveRooms(start + ROOM_IDLE_TTL_MS + 1);
+    expect(deleted).toEqual([stale.roomCode]);
+    expect(rm.getRoom(stale.roomCode)).toBeUndefined();
+    expect(rm.getRoom(active.roomCode)).toBeDefined();
+  });
+
+  it('enforces strict anti-cheat state projection (zero leaked roles or sessionTokens)', () => {
+    const rm = new RoomManager();
+    const { room, player: p1 } = rm.createRoom('P1', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'P2', 's2').player!;
+    const p3 = rm.joinRoom(room.roomCode, 'P3', 's3').player!;
+
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+
+    // During CURTAIN_PEEK: p1 sees only own initial role, zero sessionTokens, zero center cards
+    const peekView = rm.projectRoomForPlayer(room, p1.id);
+    expect(peekView.myInitialRoleId).toBe(room.game!.initialRoles[p1.id]);
+    const peekJson = JSON.stringify(peekView);
+    expect(peekJson).not.toContain(p1.sessionToken);
+    expect(peekJson).not.toContain(p2.sessionToken);
+    expect(peekJson).not.toContain(p3.sessionToken);
+    expect(peekView.endgame).toBeNull();
+
+    // During NIGHT: sleeping player sees null actionType / null result
+    rm.startNightStep(room, 0);
+    for (const p of [p1, p2, p3]) {
+      const nv = rm.projectRoomForPlayer(room, p.id);
+      expect(nv.myInitialRoleId).toBeNull();
+      if (!nv.night?.isMyTurn) {
+        expect(nv.night?.myActionType).toBeNull();
+        expect(nv.night?.myResult).toBeNull();
+      }
+    }
+
+    // During DAY: own card peek is strictly locked (myInitialRoleId === null)
+    rm.startDayPhase(room);
+    const dayView = rm.projectRoomForPlayer(room, p1.id);
+    expect(dayView.myInitialRoleId).toBeNull();
+    expect(dayView.night).toBeNull();
+    expect(dayView.endgame).toBeNull();
+  });
+});
