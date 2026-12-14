@@ -37,7 +37,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={`${cormorant.variable} ${beVietnam.variable} dark`}>
-      <body className="min-h-dvh overflow-x-hidden bg-[#09090B] text-amber-50 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+      <body
+        suppressHydrationWarning
+        className="min-h-dvh overflow-x-hidden bg-[#09090B] text-amber-50 antialiased selection:bg-amber-500/30 selection:text-amber-100"
+      >
         {children}
       </body>
     </html>
