@@ -8,6 +8,17 @@ const ALLOWED_WIDTHS = new Set([240, 480, 560, 720, 900]);
 
 const webpCache = new Map<string, Buffer>();
 
+function isSafeName(name: string): boolean {
+  return !name.includes('/') && !name.includes('\\') && !name.includes('..');
+}
+
+function resolvePrebuiltWebp(group: string, rawId: string, width: number): string | null {
+  const nfc = rawId.normalize('NFC');
+  if (!isSafeName(nfc)) return null;
+  const candidate = path.join(process.cwd(), 'public', 'webp', group, `${nfc}-${width}.webp`);
+  return fs.existsSync(candidate) ? candidate : null;
+}
+
 function resolvePngPath(group: string, rawId: string): string | null {
   const dir = path.join(process.cwd(), 'public', group);
   const candidates = [
@@ -17,10 +28,7 @@ function resolvePngPath(group: string, rawId: string): string | null {
   ];
 
   for (const name of candidates) {
-    // Reject path traversal
-    if (name.includes('/') || name.includes('\\') || name.includes('..')) {
-      return null;
-    }
+    if (!isSafeName(name)) return null;
     const full = path.join(dir, name);
     if (fs.existsSync(full)) {
       return full;
@@ -46,15 +54,21 @@ export async function GET(
   let buffer = webpCache.get(cacheKey);
 
   if (!buffer) {
-    const filePath = resolvePngPath(group, decodedId);
-    if (!filePath) {
-      return NextResponse.json({ error: 'Image not found' }, { status: 404 });
+    // 1. Fast path: serve build-time pre-generated WebP directly from disk (zero CPU!)
+    const prebuiltPath = resolvePrebuiltWebp(group, decodedId, width);
+    if (prebuiltPath) {
+      buffer = fs.readFileSync(prebuiltPath);
+    } else {
+      // 2. Fallback: on-the-fly Sharp conversion for newly added dev PNGs
+      const filePath = resolvePngPath(group, decodedId);
+      if (!filePath) {
+        return NextResponse.json({ error: 'Image not found' }, { status: 404 });
+      }
+      buffer = await sharp(filePath)
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 82, alphaQuality: 88 })
+        .toBuffer();
     }
-
-    buffer = await sharp(filePath)
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality: 84, alphaQuality: 90 })
-      .toBuffer();
 
     webpCache.set(cacheKey, buffer);
   }

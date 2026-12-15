@@ -9,6 +9,7 @@ import { DayTable } from '@/components/DayTable';
 import { DeckRolesPopupButton } from '@/components/DeckRolesPopupButton';
 import { DeckSetupView } from '@/components/DeckSetupView';
 import { EndgameSummary } from '@/components/EndgameSummary';
+import { ImagePreloader } from '@/components/ImagePreloader';
 import { LobbyView } from '@/components/LobbyView';
 import { NightBoard } from '@/components/NightBoard';
 import { RoomRosterButton } from '@/components/RoomRosterButton';
@@ -189,6 +190,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
       {/* Active Phase Router */}
       {view && (
         <div className="pt-12">
+          <ImagePreloader selectedDeck={view.selectedDeck} />
           <RoomRosterButton
             view={view}
             onCancelGame={cancelGame}
