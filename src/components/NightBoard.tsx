@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Eye, Moon, Sparkles, ThumbsUp } from 'lucide-react';
+import { Check, CheckCircle2, Eye, Moon, Sparkles, ThumbsUp } from 'lucide-react';
 import { useSyncedCountdown } from '@/hooks/useRoomSocket';
 import { getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView, NightActionPayload } from '@/shared/types';
@@ -18,23 +18,53 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
   const night = view.night;
 
-  // Multi-selection states (reset whenever step changes)
-  const [selectedCenterIndices, setSelectedCenterIndices] = useState<number[]>([]);
+  // Selection states (reset whenever step, action type, or result phase changes)
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const [selectedCenterIndices, setSelectedCenterIndices] = useState<number[]>([]);
+  const [selectedSkip, setSelectedSkip] = useState(false);
 
   useEffect(() => {
-    setSelectedCenterIndices([]);
     setSelectedPlayerIds([]);
-  }, [night?.currentStepIndex, night?.myActionType]);
+    setSelectedCenterIndices([]);
+    setSelectedSkip(false);
+  }, [
+    night?.currentStepIndex,
+    night?.myActionType,
+    night?.myResult?.witchPendingCenterIndex,
+    night?.myResult?.completed,
+  ]);
 
   if (!night) return null;
 
   const { currentStep, schedule, currentStepIndex, isMyTurn, myActionType, myPromptVi, myResult } =
     night;
   const otherPlayers = view.players.filter((p) => p.id !== view.myPlayerId);
-  const getPlayerName = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
+  const getPlayerName = (id: string) =>
+    id === view.myPlayerId ? 'chính mình' : view.players.find((p) => p.id === id)?.name ?? id;
 
-  const toggleCenterIndex = (idx: number, max: number) => {
+  const selectSinglePlayer = (id: string) => {
+    setSelectedCenterIndices([]);
+    setSelectedSkip(false);
+    setSelectedPlayerIds((prev) => (prev[0] === id ? [] : [id]));
+  };
+
+  const toggleMultiPlayer = (id: string, max: number) => {
+    setSelectedPlayerIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= max) return [...prev.slice(1), id];
+      return [...prev, id];
+    });
+  };
+
+  const selectSingleCenter = (idx: number) => {
+    setSelectedPlayerIds([]);
+    setSelectedSkip(false);
+    setSelectedCenterIndices((prev) => (prev[0] === idx ? [] : [idx]));
+  };
+
+  const toggleMultiCenter = (idx: number, max: number) => {
+    setSelectedPlayerIds([]);
+    setSelectedSkip(false);
     setSelectedCenterIndices((prev) => {
       if (prev.includes(idx)) return prev.filter((i) => i !== idx);
       if (prev.length >= max) return [...prev.slice(1), idx];
@@ -42,13 +72,17 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     });
   };
 
-  const togglePlayerId = (id: string, max: number) => {
-    setSelectedPlayerIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= max) return [...prev.slice(1), id];
-      return [...prev, id];
-    });
-  };
+  const renderConfirmButton = (label: string, disabled: boolean, onConfirm: () => void) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onConfirm}
+      className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-4 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35"
+    >
+      <Check className="h-4 w-4 stroke-[2.5]" />
+      {label}
+    </button>
+  );
 
   const renderRevealedCards = () => {
     if (!myResult) return null;
@@ -118,23 +152,38 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
       );
     }
 
+    const pickedPlayer = selectedPlayerIds[0] ?? null;
+    const pickedCenter = selectedCenterIndices[0] ?? null;
+
     // 1. Doppelgänger initial copy
     if (myActionType === 'doppelganger_copy') {
       return (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-2">
           <div className="grid grid-cols-2 gap-2.5">
-            {otherPlayers.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onAction({ type: 'doppelganger_copy', targetPlayerId: p.id })}
-                className="flex min-h-13 flex-col items-center justify-center rounded-2xl border border-purple-400/45 bg-purple-950/40 px-3 py-2 text-sm font-semibold text-purple-100 transition hover:bg-purple-800/40 active:scale-95"
-              >
-                <Eye className="mb-1 h-4 w-4 text-purple-300" />
-                {p.name}
-              </button>
-            ))}
+            {otherPlayers.map((p) => {
+              const active = pickedPlayer === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectSinglePlayer(p.id)}
+                  className={`flex min-h-13 flex-col items-center justify-center rounded-2xl border-2 px-3 py-2 text-sm font-semibold transition active:scale-95 ${
+                    active
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                      : 'border-purple-400/40 bg-purple-950/40 text-purple-100 hover:bg-purple-800/40'
+                  }`}
+                >
+                  <Eye className="mb-1 h-4 w-4 text-purple-300" />
+                  {p.name}
+                </button>
+              );
+            })}
           </div>
+          {renderConfirmButton(
+            pickedPlayer ? `Xác nhận sao chép ${getPlayerName(pickedPlayer)}` : 'Chọn 1 người chơi',
+            !pickedPlayer,
+            () => pickedPlayer && onAction({ type: 'doppelganger_copy', targetPlayerId: pickedPlayer })
+          )}
         </div>
       );
     }
@@ -150,11 +199,17 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
                 key={idx}
                 faceDown
                 size="xs"
+                selected={pickedCenter === idx}
                 badgeText={`Lá #${idx + 1}`}
-                onClick={() => onAction({ type: 'lone_wolf_peek', centerIndex: idx })}
+                onClick={() => selectSingleCenter(idx)}
               />
             ))}
           </div>
+          {renderConfirmButton(
+            pickedCenter !== null ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
+            pickedCenter === null,
+            () => pickedCenter !== null && onAction({ type: 'lone_wolf_peek', centerIndex: pickedCenter })
+          )}
         </div>
       );
     }
@@ -164,22 +219,36 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
       const eligible = myResult?.eligibleTargetIds ?? otherPlayers.map((p) => p.id);
       const targets = view.players.filter((p) => eligible.includes(p.id));
       return (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-2">
           {myResult?.summaryVi && (
             <p className="text-center text-xs text-red-200/90">{myResult.summaryVi}</p>
           )}
           <div className="grid grid-cols-2 gap-2.5">
-            {targets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onAction({ type: 'alpha_swap', targetPlayerId: p.id })}
-                className="flex min-h-13 items-center justify-center rounded-2xl border border-red-400/45 bg-red-950/45 px-3 text-sm font-semibold text-red-100 transition hover:bg-red-800/50 active:scale-95"
-              >
-                Tráo với {p.name}
-              </button>
-            ))}
+            {targets.map((p) => {
+              const active = pickedPlayer === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectSinglePlayer(p.id)}
+                  className={`flex min-h-13 items-center justify-center rounded-2xl border-2 px-3 text-sm font-semibold transition active:scale-95 ${
+                    active
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                      : 'border-red-400/40 bg-red-950/45 text-red-100 hover:bg-red-800/50'
+                  }`}
+                >
+                  {p.name}
+                </button>
+              );
+            })}
           </div>
+          {renderConfirmButton(
+            pickedPlayer
+              ? `Xác nhận tráo Sói Trung Tâm cho ${getPlayerName(pickedPlayer)}`
+              : 'Chọn 1 người chơi không phải Sói',
+            !pickedPlayer,
+            () => pickedPlayer && onAction({ type: 'alpha_swap', targetPlayerId: pickedPlayer })
+          )}
         </div>
       );
     }
@@ -187,24 +256,48 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     // 4. Mystic Wolf peek 1 other player
     if (myActionType === 'mystic_peek') {
       return (
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          {otherPlayers.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onAction({ type: 'mystic_peek', targetPlayerId: p.id })}
-              className="flex min-h-13 items-center justify-center gap-1.5 rounded-2xl border border-red-400/45 bg-red-950/45 px-3 text-sm font-semibold text-red-100 transition hover:bg-red-800/50 active:scale-95"
-            >
-              <Eye className="h-4 w-4" />
-              {p.name}
-            </button>
-          ))}
+        <div className="mt-4 space-y-2">
+          <div className="grid grid-cols-2 gap-2.5">
+            {otherPlayers.map((p) => {
+              const active = pickedPlayer === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectSinglePlayer(p.id)}
+                  className={`flex min-h-13 items-center justify-center gap-1.5 rounded-2xl border-2 px-3 text-sm font-semibold transition active:scale-95 ${
+                    active
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                      : 'border-red-400/40 bg-red-950/45 text-red-100 hover:bg-red-800/50'
+                  }`}
+                >
+                  <Eye className="h-4 w-4" />
+                  {p.name}
+                </button>
+              );
+            })}
+          </div>
+          {renderConfirmButton(
+            pickedPlayer ? `Xác nhận xem bài ${getPlayerName(pickedPlayer)}` : 'Chọn 1 người chơi',
+            !pickedPlayer,
+            () => pickedPlayer && onAction({ type: 'mystic_peek', targetPlayerId: pickedPlayer })
+          )}
         </div>
       );
     }
 
-    // 5. Seer: 1 player OR 2 center cards
+    // 5. Seer: 1 player OR 2 center cards (with Confirm button)
     if (myActionType === 'seer_peek') {
+      const canConfirmPlayer = Boolean(pickedPlayer);
+      const canConfirmCenter = selectedCenterIndices.length === 2;
+      const confirmLabel = canConfirmPlayer
+        ? `Xác nhận soi bài ${getPlayerName(pickedPlayer!)}`
+        : canConfirmCenter
+        ? `Xác nhận xem 2 lá giữa bàn (#${selectedCenterIndices[0] + 1}, #${
+            selectedCenterIndices[1] + 1
+          })`
+        : 'Chọn 1 người chơi hoặc 2 lá giữa bàn';
+
       return (
         <div className="mt-4 space-y-4">
           <div>
@@ -212,16 +305,23 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
               Cách 1: Chọn xem 1 người chơi
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {otherPlayers.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onAction({ type: 'seer_peek_player', targetPlayerId: p.id })}
-                  className="flex min-h-12 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-950/45 px-3 text-sm font-semibold text-emerald-100 hover:bg-emerald-800/45"
-                >
-                  {p.name}
-                </button>
-              ))}
+              {otherPlayers.map((p) => {
+                const active = pickedPlayer === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => selectSinglePlayer(p.id)}
+                    className={`flex min-h-12 items-center justify-center rounded-xl border-2 px-3 text-sm font-semibold transition active:scale-95 ${
+                      active
+                        ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                        : 'border-emerald-400/35 bg-emerald-950/45 text-emerald-100 hover:bg-emerald-800/45'
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -237,25 +337,22 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
                   size="xs"
                   selected={selectedCenterIndices.includes(idx)}
                   badgeText={`Lá #${idx + 1}`}
-                  onClick={() => toggleCenterIndex(idx, 2)}
+                  onClick={() => toggleMultiCenter(idx, 2)}
                 />
               ))}
             </div>
-            {selectedCenterIndices.length === 2 && (
-              <button
-                type="button"
-                onClick={() =>
-                  onAction({
-                    type: 'seer_peek_center',
-                    centerIndices: [selectedCenterIndices[0], selectedCenterIndices[1]],
-                  })
-                }
-                className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-400 px-4 text-sm font-bold text-zinc-950"
-              >
-                Xác nhận xem 2 lá giữa bàn
-              </button>
-            )}
           </div>
+
+          {renderConfirmButton(confirmLabel, !canConfirmPlayer && !canConfirmCenter, () => {
+            if (canConfirmPlayer && pickedPlayer) {
+              onAction({ type: 'seer_peek_player', targetPlayerId: pickedPlayer });
+            } else if (canConfirmCenter) {
+              onAction({
+                type: 'seer_peek_center',
+                centerIndices: [selectedCenterIndices[0], selectedCenterIndices[1]],
+              });
+            }
+          })}
         </div>
       );
     }
@@ -263,16 +360,24 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     // 6. Apprentice Seer: 1 center card
     if (myActionType === 'apprentice_seer_peek') {
       return (
-        <div className="mt-4 flex justify-center gap-3">
-          {[0, 1, 2].map((idx) => (
-            <RoleCard
-              key={idx}
-              faceDown
-              size="xs"
-              badgeText={`Lá #${idx + 1}`}
-              onClick={() => onAction({ type: 'apprentice_seer_peek', centerIndex: idx })}
-            />
-          ))}
+        <div className="mt-4 space-y-2">
+          <div className="flex justify-center gap-3">
+            {[0, 1, 2].map((idx) => (
+              <RoleCard
+                key={idx}
+                faceDown
+                size="xs"
+                selected={pickedCenter === idx}
+                badgeText={`Lá #${idx + 1}`}
+                onClick={() => selectSingleCenter(idx)}
+              />
+            ))}
+          </div>
+          {renderConfirmButton(
+            pickedCenter !== null ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
+            pickedCenter === null,
+            () => pickedCenter !== null && onAction({ type: 'apprentice_seer_peek', centerIndex: pickedCenter })
+          )}
         </div>
       );
     }
@@ -280,17 +385,31 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     // 7. Robber: swap with 1 other player
     if (myActionType === 'robber_swap') {
       return (
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          {otherPlayers.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onAction({ type: 'robber_swap', targetPlayerId: p.id })}
-              className="flex min-h-13 items-center justify-center rounded-2xl border border-violet-400/45 bg-violet-950/45 px-3 text-sm font-semibold text-violet-100 hover:bg-violet-800/45"
-            >
-              Cướp bài {p.name}
-            </button>
-          ))}
+        <div className="mt-4 space-y-2">
+          <div className="grid grid-cols-2 gap-2.5">
+            {otherPlayers.map((p) => {
+              const active = pickedPlayer === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectSinglePlayer(p.id)}
+                  className={`flex min-h-13 items-center justify-center rounded-2xl border-2 px-3 text-sm font-semibold transition active:scale-95 ${
+                    active
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                      : 'border-violet-400/40 bg-violet-950/45 text-violet-100 hover:bg-violet-800/45'
+                  }`}
+                >
+                  {p.name}
+                </button>
+              );
+            })}
+          </div>
+          {renderConfirmButton(
+            pickedPlayer ? `Xác nhận cướp bài ${getPlayerName(pickedPlayer)}` : 'Chọn 1 người chơi để cướp bài',
+            !pickedPlayer,
+            () => pickedPlayer && onAction({ type: 'robber_swap', targetPlayerId: pickedPlayer })
+          )}
         </div>
       );
     }
@@ -307,47 +426,83 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
             <p className="text-center text-sm font-medium text-amber-200">{myResult?.summaryVi}</p>
             {renderRevealedCards()}
             <div className="grid grid-cols-2 gap-2 pt-2">
-              {view.players.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onAction({ type: 'witch_swap', targetPlayerId: p.id })}
-                  className="flex min-h-12 items-center justify-center rounded-xl border border-violet-400/50 bg-violet-950/50 px-3 text-sm font-semibold text-violet-100 hover:bg-violet-800/50"
-                >
-                  Đưa cho {p.id === view.myPlayerId ? 'chính mình' : p.name}
-                </button>
-              ))}
+              {view.players.map((p) => {
+                const active = pickedPlayer === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => selectSinglePlayer(p.id)}
+                    className={`flex min-h-12 items-center justify-center rounded-xl border-2 px-3 text-sm font-semibold transition active:scale-95 ${
+                      active
+                        ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
+                        : 'border-violet-400/40 bg-violet-950/50 text-violet-100 hover:bg-violet-800/50'
+                    }`}
+                  >
+                    {p.id === view.myPlayerId ? 'Chính mình' : p.name}
+                  </button>
+                );
+              })}
             </div>
+            {renderConfirmButton(
+              pickedPlayer ? `Xác nhận đưa cho ${getPlayerName(pickedPlayer)}` : 'Chọn 1 người để tráo bài',
+              !pickedPlayer,
+              () => pickedPlayer && onAction({ type: 'witch_swap', targetPlayerId: pickedPlayer })
+            )}
           </div>
         );
       }
 
       return (
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-3">
           <div className="flex justify-center gap-3">
             {[0, 1, 2].map((idx) => (
               <RoleCard
                 key={idx}
                 faceDown
                 size="xs"
-                badgeText={`Xem #${idx + 1}`}
-                onClick={() => onAction({ type: 'witch_peek', centerIndex: idx })}
+                selected={pickedCenter === idx}
+                badgeText={`Lá #${idx + 1}`}
+                onClick={() => selectSingleCenter(idx)}
               />
             ))}
           </div>
           <button
             type="button"
-            onClick={() => onAction({ type: 'witch_skip' })}
-            className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-amber-100/80 hover:bg-white/10"
+            onClick={() => {
+              setSelectedCenterIndices([]);
+              setSelectedSkip((v) => !v);
+            }}
+            className={`flex min-h-11 w-full items-center justify-center rounded-xl border-2 text-xs font-semibold transition ${
+              selectedSkip
+                ? 'border-amber-400 bg-amber-500/20 text-amber-100'
+                : 'border-white/15 bg-white/5 text-amber-100/80 hover:bg-white/10'
+            }`}
           >
             Bỏ qua (không xem bài)
           </button>
+          {renderConfirmButton(
+            selectedSkip
+              ? 'Xác nhận bỏ qua'
+              : pickedCenter !== null
+              ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}`
+              : 'Chọn 1 lá giữa bàn hoặc Bỏ qua',
+            !selectedSkip && pickedCenter === null,
+            () => {
+              if (selectedSkip) {
+                onAction({ type: 'witch_skip' });
+              } else if (pickedCenter !== null) {
+                onAction({ type: 'witch_peek', centerIndex: pickedCenter });
+              }
+            }
+          )}
         </div>
       );
     }
 
     // 9. Troublemaker: select 2 other players
     if (myActionType === 'troublemaker_swap') {
+      const ready = selectedPlayerIds.length === 2;
       return (
         <div className="mt-4 space-y-3">
           <p className="text-center text-xs text-violet-200">
@@ -360,10 +515,10 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => togglePlayerId(p.id, 2)}
-                  className={`flex min-h-12 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition ${
+                  onClick={() => toggleMultiPlayer(p.id, 2)}
+                  className={`flex min-h-12 items-center justify-center rounded-xl border-2 px-3 text-sm font-semibold transition ${
                     active
-                      ? 'border-amber-400 bg-amber-500/25 text-amber-100'
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.3)]'
                       : 'border-violet-400/35 bg-violet-950/35 text-violet-100/85'
                   }`}
                 >
@@ -372,19 +527,19 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
               );
             })}
           </div>
-          {selectedPlayerIds.length === 2 && (
-            <button
-              type="button"
-              onClick={() =>
-                onAction({
-                  type: 'troublemaker_swap',
-                  targetPlayerIds: [selectedPlayerIds[0], selectedPlayerIds[1]],
-                })
-              }
-              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-400 px-4 text-sm font-bold text-zinc-950"
-            >
-              Tráo đổi bài 2 người này
-            </button>
+          {renderConfirmButton(
+            ready
+              ? `Xác nhận tráo ${getPlayerName(selectedPlayerIds[0])} ↔ ${getPlayerName(
+                  selectedPlayerIds[1]
+                )}`
+              : 'Chọn đủ 2 người chơi khác',
+            !ready,
+            () =>
+              ready &&
+              onAction({
+                type: 'troublemaker_swap',
+                targetPlayerIds: [selectedPlayerIds[0], selectedPlayerIds[1]],
+              })
           )}
         </div>
       );
@@ -393,16 +548,24 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     // 10. Drunk: mandatory swap with 1 center card
     if (myActionType === 'drunk_swap') {
       return (
-        <div className="mt-4 flex justify-center gap-3">
-          {[0, 1, 2].map((idx) => (
-            <RoleCard
-              key={idx}
-              faceDown
-              size="xs"
-              badgeText={`Đổi #${idx + 1}`}
-              onClick={() => onAction({ type: 'drunk_swap', centerIndex: idx })}
-            />
-          ))}
+        <div className="mt-4 space-y-2">
+          <div className="flex justify-center gap-3">
+            {[0, 1, 2].map((idx) => (
+              <RoleCard
+                key={idx}
+                faceDown
+                size="xs"
+                selected={pickedCenter === idx}
+                badgeText={`Đổi #${idx + 1}`}
+                onClick={() => selectSingleCenter(idx)}
+              />
+            ))}
+          </div>
+          {renderConfirmButton(
+            pickedCenter !== null ? `Xác nhận đổi lấy lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
+            pickedCenter === null,
+            () => pickedCenter !== null && onAction({ type: 'drunk_swap', centerIndex: pickedCenter })
+          )}
         </div>
       );
     }
@@ -471,7 +634,8 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
               </span>
               {myResult?.doppelgangerCopiedRoleId && (
                 <p className="mt-2 text-xs text-purple-200">
-                  Vai đã sao chép: <strong>{getRoleById(myResult.doppelgangerCopiedRoleId).nameVi}</strong>
+                  Vai đã sao chép:{' '}
+                  <strong>{getRoleById(myResult.doppelgangerCopiedRoleId).nameVi}</strong>
                 </p>
               )}
               <p className="mt-2 text-sm leading-relaxed text-amber-100/90">{myPromptVi}</p>
