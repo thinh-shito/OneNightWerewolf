@@ -90,6 +90,12 @@ export interface PublicPlayer {
   hasVoted: boolean;
 }
 
+export interface PublicSpectator {
+  id: string;
+  name: string;
+  isConnected: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   playerId: string;
@@ -186,7 +192,9 @@ export interface ClientGameView {
   roomCode: string;
   phase: GamePhase;
   myPlayerId: string;
+  isSpectator: boolean;
   players: PublicPlayer[];
+  spectators: PublicSpectator[];
   selectedDeck: string[];
   settings: RoomSettings;
   phaseEndsAt: number | null;
@@ -209,6 +217,7 @@ export interface JoinRoomResponseData {
   roomCode: string;
   playerId: string;
   sessionToken: string;
+  isSpectator?: boolean;
 }
 
 export interface ClientToServerEvents {
@@ -217,7 +226,7 @@ export interface ClientToServerEvents {
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
   ) => void;
   'room:join': (
-    payload: { roomCode: string; playerName: string },
+    payload: { roomCode: string; playerName: string; asSpectator?: boolean },
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
   ) => void;
   'room:reconnect': (

@@ -22,6 +22,26 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
   const roleId = view.myInitialRoleId;
   const role = roleId ? getRoleById(roleId) : null;
 
+  if (view.isSpectator) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-6 text-center">
+        <div className="aspect-[3/4] w-[220px] overflow-hidden rounded-2xl border-2 border-amber-300/45 shadow-2xl">
+          <img
+            src={getAssetImageUrl('purdah', 560)}
+            alt="Bài bí mật"
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <h1 className="font-display text-2xl font-bold text-amber-50">
+          Người chơi đang xem vai trò bí mật
+        </h1>
+        <p className="text-xs text-sky-200/85">
+          Chế độ Thính giả — Đã xác nhận: {confirmedCount}/{view.players.length} người.
+        </p>
+      </div>
+    );
+  }
+
   const getOpenY = () => -((containerRef.current?.clientHeight ?? 350) - 36);
 
   // Motion-linked reveals: show role description ONLY when curtain is pulled up

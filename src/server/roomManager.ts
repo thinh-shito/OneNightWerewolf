@@ -9,6 +9,7 @@ import type {
   GamePhase,
   NightActionPayload,
   PublicPlayer,
+  PublicSpectator,
   RoomSettings,
 } from '../shared/types';
 import {
@@ -38,11 +39,21 @@ export interface ServerPlayer {
   disconnectTimer?: ReturnType<typeof setTimeout>;
 }
 
+export interface ServerSpectator {
+  id: string;
+  name: string;
+  sessionToken: string;
+  socketId: string | null;
+  isConnected: boolean;
+  joinedAt: number;
+}
+
 export interface ServerRoom {
   roomCode: string;
   phase: GamePhase;
   hostPlayerId: string;
   players: ServerPlayer[];
+  spectators: ServerSpectator[];
   selectedDeck: string[];
   settings: RoomSettings;
   phaseEndsAt: number | null;
@@ -61,7 +72,10 @@ export const HOST_MIGRATION_GRACE_MS = 15_000;
 
 export class RoomManager {
   private rooms = new Map<string, ServerRoom>();
-  private socketIndex = new Map<string, { roomCode: string; playerId: string }>();
+  private socketIndex = new Map<
+    string,
+    { roomCode: string; playerId: string; isSpectator: boolean }
+  >();
 
   getRoom(roomCode: string): ServerRoom | undefined {
     return this.rooms.get(roomCode.toUpperCase());
@@ -71,7 +85,9 @@ export class RoomManager {
     return Array.from(this.rooms.values());
   }
 
-  getSocketSession(socketId: string): { roomCode: string; playerId: string } | undefined {
+  getSocketSession(
+    socketId: string
+  ): { roomCode: string; playerId: string; isSpectator: boolean } | undefined {
     return this.socketIndex.get(socketId);
   }
 
@@ -118,6 +134,7 @@ export class RoomManager {
       phase: 'LOBBY',
       hostPlayerId: player.id,
       players: [player],
+      spectators: [],
       selectedDeck: getRecommendedDeck(3),
       settings: {
         dayDurationSeconds: 300,
@@ -132,7 +149,7 @@ export class RoomManager {
 
     this.rooms.set(roomCode, room);
     if (socketId) {
-      this.socketIndex.set(socketId, { roomCode, playerId: player.id });
+      this.socketIndex.set(socketId, { roomCode, playerId: player.id, isSpectator: false });
     }
 
     return { room, player };
@@ -142,17 +159,18 @@ export class RoomManager {
     roomCode: string,
     playerName: string,
     socketId: string | null,
-    now: number = Date.now()
-  ): { ok: boolean; errorVi?: string; room?: ServerRoom; player?: ServerPlayer } {
+    now: number = Date.now(),
+    asSpectator: boolean = false
+  ): {
+    ok: boolean;
+    errorVi?: string;
+    room?: ServerRoom;
+    player?: ServerPlayer;
+    spectator?: ServerSpectator;
+  } {
     const room = this.getRoom(roomCode);
     if (!room) {
       return { ok: false, errorVi: 'Không tìm thấy phòng với mã này.' };
-    }
-    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
-      return { ok: false, errorVi: 'Phòng đang trong ván đấu, không thể tham gia lúc này.' };
-    }
-    if (room.players.length >= 10) {
-      return { ok: false, errorVi: 'Phòng đã đủ tối đa 10 người chơi.' };
     }
 
     const cleanName = playerName.trim().slice(0, 24);
@@ -160,11 +178,45 @@ export class RoomManager {
       return { ok: false, errorVi: 'Vui lòng nhập tên hiển thị.' };
     }
 
-    const duplicate = room.players.some(
-      (p) => p.name.toLowerCase() === cleanName.toLowerCase()
-    );
+    const duplicate =
+      room.players.some((p) => p.name.toLowerCase() === cleanName.toLowerCase()) ||
+      room.spectators.some((s) => s.name.toLowerCase() === cleanName.toLowerCase());
     if (duplicate) {
       return { ok: false, errorVi: 'Tên này đã có người dùng trong phòng, hãy chọn tên khác.' };
+    }
+
+    if (asSpectator) {
+      const spectator: ServerSpectator = {
+        id: crypto.randomUUID(),
+        name: cleanName,
+        sessionToken: crypto.randomUUID(),
+        socketId,
+        isConnected: true,
+        joinedAt: now,
+      };
+      room.spectators.push(spectator);
+      this.touch(room, now);
+      if (socketId) {
+        this.socketIndex.set(socketId, {
+          roomCode: room.roomCode,
+          playerId: spectator.id,
+          isSpectator: true,
+        });
+      }
+      return { ok: true, room, spectator };
+    }
+
+    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
+      return {
+        ok: false,
+        errorVi: 'Phòng đang trong ván đấu — bạn có thể chọn vào làm Thính giả để theo dõi!',
+      };
+    }
+    if (room.players.length >= 10) {
+      return {
+        ok: false,
+        errorVi: 'Phòng đã đủ 10 người chơi — bạn có thể vào làm Thính giả để theo dõi!',
+      };
     }
 
     const player: ServerPlayer = {
@@ -186,7 +238,11 @@ export class RoomManager {
     }
     this.touch(room, now);
     if (socketId) {
-      this.socketIndex.set(socketId, { roomCode: room.roomCode, playerId: player.id });
+      this.socketIndex.set(socketId, {
+        roomCode: room.roomCode,
+        playerId: player.id,
+        isSpectator: false,
+      });
     }
 
     return { ok: true, room, player };
@@ -197,45 +253,82 @@ export class RoomManager {
     sessionToken: string,
     socketId: string | null,
     now: number = Date.now()
-  ): { ok: boolean; errorVi?: string; room?: ServerRoom; player?: ServerPlayer } {
+  ): {
+    ok: boolean;
+    errorVi?: string;
+    room?: ServerRoom;
+    player?: ServerPlayer;
+    spectator?: ServerSpectator;
+  } {
     const room = this.getRoom(roomCode);
     if (!room) {
       return { ok: false, errorVi: 'Phòng không còn tồn tại.' };
     }
     const player = room.players.find((p) => p.sessionToken === sessionToken);
-    if (!player) {
-      return { ok: false, errorVi: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
+    if (player) {
+      if (player.disconnectTimer) {
+        clearTimeout(player.disconnectTimer);
+        player.disconnectTimer = undefined;
+      }
+      if (player.socketId) {
+        this.socketIndex.delete(player.socketId);
+      }
+
+      player.socketId = socketId;
+      player.isConnected = true;
+      this.touch(room, now);
+      if (socketId) {
+        this.socketIndex.set(socketId, {
+          roomCode: room.roomCode,
+          playerId: player.id,
+          isSpectator: false,
+        });
+      }
+
+      return { ok: true, room, player };
     }
 
-    if (player.disconnectTimer) {
-      clearTimeout(player.disconnectTimer);
-      player.disconnectTimer = undefined;
-    }
-    if (player.socketId) {
-      this.socketIndex.delete(player.socketId);
+    const spectator = room.spectators.find((s) => s.sessionToken === sessionToken);
+    if (spectator) {
+      if (spectator.socketId) {
+        this.socketIndex.delete(spectator.socketId);
+      }
+      spectator.socketId = socketId;
+      spectator.isConnected = true;
+      this.touch(room, now);
+      if (socketId) {
+        this.socketIndex.set(socketId, {
+          roomCode: room.roomCode,
+          playerId: spectator.id,
+          isSpectator: true,
+        });
+      }
+      return { ok: true, room, spectator };
     }
 
-    player.socketId = socketId;
-    player.isConnected = true;
-    this.touch(room, now);
-    if (socketId) {
-      this.socketIndex.set(socketId, { roomCode: room.roomCode, playerId: player.id });
-    }
-
-    return { ok: true, room, player };
+    return { ok: false, errorVi: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
   }
 
   markDisconnected(
     socketId: string,
     onHostMigrated?: (room: ServerRoom, newHost: ServerPlayer) => void,
     graceMs: number = HOST_MIGRATION_GRACE_MS
-  ): { room?: ServerRoom; player?: ServerPlayer } {
+  ): { room?: ServerRoom; player?: ServerPlayer; spectator?: ServerSpectator } {
     const session = this.socketIndex.get(socketId);
     if (!session) return {};
     this.socketIndex.delete(socketId);
 
     const room = this.getRoom(session.roomCode);
     if (!room) return {};
+
+    if (session.isSpectator) {
+      const spec = room.spectators.find((s) => s.id === session.playerId);
+      if (!spec || spec.socketId !== socketId) return {};
+      spec.socketId = null;
+      spec.isConnected = false;
+      return { room, spectator: spec };
+    }
+
     const player = room.players.find((p) => p.id === session.playerId);
     if (!player) return {};
 
@@ -263,9 +356,24 @@ export class RoomManager {
   leaveRoom(
     roomCode: string,
     playerId: string
-  ): { room?: ServerRoom; closed?: boolean; newHost?: ServerPlayer | null } {
+  ): {
+    room?: ServerRoom;
+    closed?: boolean;
+    newHost?: ServerPlayer | null;
+    leavingName?: string;
+    wasSpectator?: boolean;
+  } {
     const room = this.getRoom(roomCode);
     if (!room) return {};
+
+    const specIdx = room.spectators.findIndex((s) => s.id === playerId);
+    if (specIdx !== -1) {
+      const [removedSpec] = room.spectators.splice(specIdx, 1);
+      if (removedSpec.socketId) this.socketIndex.delete(removedSpec.socketId);
+      this.touch(room);
+      return { room, closed: false, leavingName: removedSpec.name, wasSpectator: true };
+    }
+
     const idx = room.players.findIndex((p) => p.id === playerId);
     if (idx === -1) return {};
 
@@ -275,7 +383,7 @@ export class RoomManager {
 
     if (room.players.length === 0) {
       this.deleteRoom(room.roomCode);
-      return { closed: true };
+      return { closed: true, leavingName: removed.name, wasSpectator: false };
     }
 
     let newHost: ServerPlayer | null = null;
@@ -284,7 +392,7 @@ export class RoomManager {
     }
 
     this.touch(room);
-    return { room, closed: false, newHost };
+    return { room, closed: false, newHost, leavingName: removed.name, wasSpectator: false };
   }
 
   migrateHost(room: ServerRoom): ServerPlayer | null {
@@ -309,6 +417,9 @@ export class RoomManager {
     for (const p of room.players) {
       if (p.disconnectTimer) clearTimeout(p.disconnectTimer);
       if (p.socketId) this.socketIndex.delete(p.socketId);
+    }
+    for (const s of room.spectators) {
+      if (s.socketId) this.socketIndex.delete(s.socketId);
     }
     this.rooms.delete(roomCode);
   }
@@ -615,6 +726,8 @@ export class RoomManager {
     playerId: string,
     now: number = Date.now()
   ): ClientGameView {
+    const isSpectator = room.spectators.some((s) => s.id === playerId);
+
     const publicPlayers: PublicPlayer[] = room.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -627,18 +740,24 @@ export class RoomManager {
       hasVoted: Boolean(room.game?.votes[p.id]),
     }));
 
-    // ONLY reveal myInitialRoleId during CURTAIN_PEEK (locked during DAY/VOTING)
+    const publicSpectators: PublicSpectator[] = room.spectators.map((s) => ({
+      id: s.id,
+      name: s.name,
+      isConnected: s.isConnected,
+    }));
+
+    // ONLY reveal myInitialRoleId during CURTAIN_PEEK for actual players (never spectators)
     const myInitialRoleId =
-      room.phase === 'CURTAIN_PEEK' && room.game
+      !isSpectator && room.phase === 'CURTAIN_PEEK' && room.game
         ? room.game.initialRoles[playerId] ?? null
         : null;
 
-    // ONLY project night view for current step; hide everything for non-active players
+    // ONLY project night view for current step; hide everything for non-active players & spectators
     let nightView: ClientNightView | null = null;
     if (room.phase === 'NIGHT' && room.game && room.game.currentStepIndex >= 0) {
       const currentStep = room.game.schedule[room.game.currentStepIndex];
       const actors = getActiveActorsForStep(room.game, currentStep.stepId);
-      const isMyTurn = actors.includes(playerId);
+      const isMyTurn = !isSpectator && actors.includes(playerId);
 
       let myActionType = null;
       let myPromptVi: string | null = null;
@@ -673,7 +792,9 @@ export class RoomManager {
       roomCode: room.roomCode,
       phase: room.phase,
       myPlayerId: playerId,
+      isSpectator,
       players: publicPlayers,
+      spectators: publicSpectators,
       selectedDeck: [...room.selectedDeck],
       settings: { ...room.settings },
       phaseEndsAt: room.phaseEndsAt,
@@ -682,7 +803,9 @@ export class RoomManager {
       night: nightView,
       chat: room.chat.slice(-60),
       myVoteTargetId:
-        room.phase === 'VOTING' && room.game ? room.game.votes[playerId] ?? null : null,
+        !isSpectator && room.phase === 'VOTING' && room.game
+          ? room.game.votes[playerId] ?? null
+          : null,
       endgame: room.phase === 'ENDGAME' ? room.endgame : null,
     };
   }

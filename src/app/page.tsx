@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { DoorOpen, PlusCircle } from 'lucide-react';
+import { DoorOpen, Eye, PlusCircle } from 'lucide-react';
 import { getLastPlayerName, useRoomSocket } from '@/hooks/useRoomSocket';
 import { getAssetImageUrl } from '@/shared/roles.registry';
 
@@ -12,6 +12,7 @@ export default function HomePage() {
   const { connected, createRoom, joinRoom } = useRoomSocket();
 
   const [mode, setMode] = useState<'create' | 'join'>('create');
+  const [asSpectator, setAsSpectator] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [roomCode, setRoomCode] = useState('');
   const [errorVi, setErrorVi] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export default function HomePage() {
           setErrorVi('Vui lòng nhập Mã phòng hợp lệ.');
           return;
         }
-        const res = await joinRoom(cleanCode, playerName.trim());
+        const res = await joinRoom(cleanCode, playerName.trim(), asSpectator);
         if (res.ok && res.data) {
           router.push(`/room/${res.data.roomCode}`);
         } else {
@@ -132,19 +133,32 @@ export default function HomePage() {
             </div>
 
             {mode === 'join' && (
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-amber-200/85">
-                  Mã phòng (6 ký tự)
+              <>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-amber-200/85">
+                    Mã phòng (6 ký tự)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={roomCode}
+                    onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                    placeholder="VD: SOI89A"
+                    className="min-h-12 w-full rounded-xl border border-white/15 bg-black/50 px-3.5 font-mono text-base tracking-[0.2em] text-amber-100 uppercase placeholder:tracking-normal placeholder:text-amber-100/35 focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2 text-xs font-medium text-amber-100/85">
+                  <input
+                    type="checkbox"
+                    checked={asSpectator}
+                    onChange={(e) => setAsSpectator(e.target.checked)}
+                    className="h-4 w-4 accent-sky-400"
+                  />
+                  <Eye className="h-4 w-4 text-sky-300" />
+                  <span>Vào làm Thính giả (chỉ xem, không tham gia chơi)</span>
                 </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={roomCode}
-                  onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                  placeholder="VD: SOI89A"
-                  className="min-h-12 w-full rounded-xl border border-white/15 bg-black/50 px-3.5 font-mono text-base tracking-[0.2em] text-amber-100 uppercase placeholder:tracking-normal placeholder:text-amber-100/35 focus:border-amber-400 focus:outline-none"
-                />
-              </div>
+              </>
             )}
 
             {errorVi && (
@@ -164,6 +178,8 @@ export default function HomePage() {
                 ? 'Đang xử lý...'
                 : mode === 'create'
                 ? 'Tạo Phòng & Lấy Mã Mời'
+                : asSpectator
+                ? 'Vào Xem (Thính Giả)'
                 : 'Vào Phòng Chơi'}
             </button>
           </form>

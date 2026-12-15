@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Clock, Lock, Sun, Vote } from 'lucide-react';
+import { BookOpen, Clock, Lock, Sun, Vote } from 'lucide-react';
 import { useSyncedCountdown } from '@/hooks/useRoomSocket';
 import { ROLES_REGISTRY, getAssetImageUrl } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
@@ -110,41 +110,32 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
           </div>
         </div>
 
-        {/* Compact Early-Vote Player Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {view.players.map((p) => (
-            <span
-              key={p.id}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                p.wantsEarlyVote
-                  ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                  : 'border-white/10 bg-white/5 text-amber-100/70'
-              }`}
-            >
-              {p.wantsEarlyVote && <CheckCircle2 className="h-3.5 w-3.5" />}
-              {p.name}
-            </span>
-          ))}
-        </div>
       </div>
 
       {/* Bottom Sticky Early Vote CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
         <div className="mx-auto max-w-3xl">
-          <button
-            type="button"
-            onClick={onToggleEarlyVote}
-            className={`flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[0.99] ${
-              me?.wantsEarlyVote
-                ? 'border border-emerald-400/60 bg-emerald-600/30 text-emerald-100'
-                : 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-zinc-950 shadow-lg shadow-amber-500/20'
-            }`}
-          >
-            <Vote className="h-5 w-5" />
-            {me?.wantsEarlyVote
-              ? `Đã chọn bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded} người cần thiết)`
-              : `Sẵn sàng bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded})`}
-          </button>
+          {view.isSpectator ? (
+            <div className="flex min-h-12 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/40 px-4 text-center text-xs font-semibold text-sky-200">
+              Chế độ Thính giả — Đang theo dõi thảo luận ban ngày ({earlyVoteCount}/{majorityNeeded}{' '}
+              sẵn sàng bỏ phiếu)
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleEarlyVote}
+              className={`flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition active:scale-[0.99] ${
+                me?.wantsEarlyVote
+                  ? 'border border-emerald-400/60 bg-emerald-600/30 text-emerald-100'
+                  : 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-zinc-950 shadow-lg shadow-amber-500/20'
+              }`}
+            >
+              <Vote className="h-5 w-5" />
+              {me?.wantsEarlyVote
+                ? `Đã chọn bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded} người cần thiết)`
+                : `Sẵn sàng bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded})`}
+            </button>
+          )}
         </div>
       </div>
 

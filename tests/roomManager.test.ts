@@ -82,4 +82,39 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(dayView.night).toBeNull();
     expect(dayView.endgame).toBeNull();
   });
+
+  it('supports Spectator mode mid-game with anti-cheat projection, reconnect, and leave', () => {
+    const rm = new RoomManager();
+    const { room } = rm.createRoom('P1', 's1');
+    rm.joinRoom(room.roomCode, 'P2', 's2');
+    rm.joinRoom(room.roomCode, 'P3', 's3');
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+
+    // Regular player blocked mid-game, spectator allowed!
+    const blocked = rm.joinRoom(room.roomCode, 'LatePlayer', 's4', Date.now(), false);
+    expect(blocked.ok).toBe(false);
+
+    const specJoin = rm.joinRoom(room.roomCode, 'Watcher', 's5', Date.now(), true);
+    expect(specJoin.ok).toBe(true);
+    expect(specJoin.spectator).toBeDefined();
+
+    // Spectator sees zero secret roles
+    const specView = rm.projectRoomForPlayer(room, specJoin.spectator!.id);
+    expect(specView.isSpectator).toBe(true);
+    expect(specView.myInitialRoleId).toBeNull();
+    expect(specView.spectators).toHaveLength(1);
+
+    // Spectator reconnects seamlessly
+    rm.markDisconnected('s5');
+    const recon = rm.reconnectPlayer(room.roomCode, specJoin.spectator!.sessionToken, 's5-new');
+    expect(recon.ok).toBe(true);
+    expect(recon.spectator?.isConnected).toBe(true);
+
+    // Spectator leaves without closing the room
+    const left = rm.leaveRoom(room.roomCode, specJoin.spectator!.id);
+    expect(left.closed).toBe(false);
+    expect(left.wasSpectator).toBe(true);
+    expect(room.spectators).toHaveLength(0);
+  });
 });

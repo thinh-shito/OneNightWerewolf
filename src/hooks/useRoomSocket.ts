@@ -179,19 +179,27 @@ export function useRoomSocket(roomCode?: string) {
   );
 
   const joinRoom = useCallback(
-    (code: string, playerName: string): Promise<ActionResponse<JoinRoomResponseData>> =>
+    (
+      code: string,
+      playerName: string,
+      asSpectator: boolean = false
+    ): Promise<ActionResponse<JoinRoomResponseData>> =>
       new Promise((resolve) => {
         if (!socketRef.current) {
           resolve({ ok: false, errorVi: 'Chưa kết nối máy chủ.' });
           return;
         }
-        socketRef.current.emit('room:join', { roomCode: code.toUpperCase(), playerName }, (res) => {
-          if (res.ok && res.data) {
-            saveRoomSession({ ...res.data, playerName });
-            setNeedsJoin(false);
+        socketRef.current.emit(
+          'room:join',
+          { roomCode: code.toUpperCase(), playerName, asSpectator },
+          (res) => {
+            if (res.ok && res.data) {
+              saveRoomSession({ ...res.data, playerName });
+              setNeedsJoin(false);
+            }
+            resolve(res);
           }
-          resolve(res);
-        });
+        );
       }),
     []
   );

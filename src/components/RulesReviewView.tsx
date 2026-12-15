@@ -202,37 +202,26 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
         </div>
       </div>
 
-      {/* Player Ready Status */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {view.players.map((p) => (
-          <span
-            key={p.id}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-              p.isReady
-                ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                : 'border-white/15 bg-white/5 text-amber-100/70'
-            }`}
-          >
-            {p.isReady && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {p.name}
-          </span>
-        ))}
-      </div>
-
       {/* Sticky Ready CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
-          <button
-            type="button"
-            disabled={Boolean(me?.isReady)}
-            onClick={onReady}
-            className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-5 text-base font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.99] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
-          >
-            <CheckCircle2 className="h-5 w-5" />
-            {me?.isReady
-              ? `Đã sẵn sàng (${readyCount}/${view.players.length}) — Chờ mọi người...`
-              : `Tôi đã hiểu luật — Sẵn sàng (${readyCount}/${view.players.length})`}
-          </button>
+          {view.isSpectator ? (
+            <div className="flex min-h-12 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/40 px-4 text-center text-xs font-semibold text-sky-200">
+              Chế độ Thính giả — Đang chờ người chơi sẵn sàng ({readyCount}/{view.players.length})
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={Boolean(me?.isReady)}
+              onClick={onReady}
+              className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-5 text-base font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.99] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
+            >
+              <CheckCircle2 className="h-5 w-5" />
+              {me?.isReady
+                ? `Đã sẵn sàng (${readyCount}/${view.players.length}) — Chờ mọi người...`
+                : `Tôi đã hiểu luật — Sẵn sàng (${readyCount}/${view.players.length})`}
+            </button>
+          )}
         </div>
       </div>
 

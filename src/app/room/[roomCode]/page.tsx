@@ -3,13 +3,14 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Loader2, WifiOff } from 'lucide-react';
+import { ArrowLeft, Eye, Loader2, WifiOff } from 'lucide-react';
 import { CurtainReveal } from '@/components/CurtainReveal';
 import { DayTable } from '@/components/DayTable';
 import { DeckSetupView } from '@/components/DeckSetupView';
 import { EndgameSummary } from '@/components/EndgameSummary';
 import { LobbyView } from '@/components/LobbyView';
 import { NightBoard } from '@/components/NightBoard';
+import { RoomRosterButton } from '@/components/RoomRosterButton';
 import { RulesReviewView } from '@/components/RulesReviewView';
 import { VoteScreen } from '@/components/VoteScreen';
 import { getLastPlayerName, useRoomSocket } from '@/hooks/useRoomSocket';
@@ -51,8 +52,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     if (saved) setJoinName(saved);
   }, []);
 
-  const handleQuickJoin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleQuickJoin = async (asSpectator: boolean) => {
     setJoinError(null);
     if (!joinName.trim()) {
       setJoinError('Vui lòng nhập tên hiển thị của bạn.');
@@ -60,7 +60,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     }
     setJoining(true);
     try {
-      const res = await joinRoom(normalizedCode, joinName.trim());
+      const res = await joinRoom(normalizedCode, joinName.trim(), asSpectator);
       if (!res.ok) {
         setJoinError(res.errorVi ?? 'Không thể tham gia phòng.');
       }
@@ -140,7 +140,13 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
               Nhập tên hiển thị của bạn để tham gia bàn chơi cùng bạn bè.
             </p>
 
-            <form onSubmit={handleQuickJoin} className="mt-4 space-y-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleQuickJoin(false);
+              }}
+              className="mt-4 space-y-3"
+            >
               <input
                 type="text"
                 maxLength={24}
@@ -159,7 +165,16 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
                 disabled={!connected || joining}
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-sm font-bold text-zinc-950 disabled:opacity-50"
               >
-                {joining ? 'Đang vào phòng...' : 'Tham Gia Ngay'}
+                {joining ? 'Đang vào phòng...' : 'Tham Gia Chơi'}
+              </button>
+              <button
+                type="button"
+                disabled={!connected || joining}
+                onClick={() => handleQuickJoin(true)}
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-sky-400/40 bg-sky-950/40 text-xs font-semibold text-sky-200 transition hover:bg-sky-900/50 disabled:opacity-50"
+              >
+                <Eye className="h-4 w-4" />
+                Vào làm Thính giả (Chỉ xem)
               </button>
             </form>
           </div>
@@ -168,7 +183,16 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
 
       {/* Active Phase Router */}
       {view && (
-        <>
+        <div className="pt-12">
+          <RoomRosterButton view={view} onLeave={handleLeave} />
+
+          {view.isSpectator && (
+            <div className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-sky-950/85 px-3 py-1.5 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
+              <Eye className="h-3.5 w-3.5" />
+              Thính giả
+            </div>
+          )}
+
           {view.phase === 'LOBBY' && (
             <LobbyView
               view={view}
@@ -212,7 +236,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
           {view.phase === 'ENDGAME' && (
             <EndgameSummary view={view} onPlayAgain={playAgain} />
           )}
-        </>
+        </div>
       )}
     </div>
   );

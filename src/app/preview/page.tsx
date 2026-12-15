@@ -11,6 +11,7 @@ import { LobbyView } from '@/components/LobbyView';
 import { NightBoard } from '@/components/NightBoard';
 import { RoleCard } from '@/components/RoleCard';
 import { RoleDetailModal } from '@/components/RoleDetailModal';
+import { RoomRosterButton } from '@/components/RoomRosterButton';
 import { RulesReviewView } from '@/components/RulesReviewView';
 import { VoteScreen } from '@/components/VoteScreen';
 import { getRecommendedDeck } from '@/shared/deckValidation';
@@ -117,7 +118,12 @@ export default function PreviewPage() {
       roomCode: 'SOI89A',
       phase: tab === 'CARDS' ? 'LOBBY' : tab,
       myPlayerId: 'p1',
+      isSpectator: false,
       players: DEMO_PLAYERS,
+      spectators: [
+        { id: 's1', name: 'Thảo Vy', isConnected: true },
+        { id: 's2', name: 'Hoàng Nam', isConnected: true },
+      ],
       selectedDeck: deck,
       settings,
       phaseEndsAt: now + 180_000,
@@ -292,8 +298,10 @@ export default function PreviewPage() {
 
   return (
     <div className="moonlit-bg min-h-dvh w-full">
+      <RoomRosterButton view={baseView} onLeave={() => setTab('CARDS')} />
+
       {/* Sticky Preview Switcher Bar */}
-      <header className="sticky top-0 z-40 border-b border-amber-300/25 bg-[#09090B]/95 px-3 py-2.5 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-amber-300/25 bg-[#09090B]/95 px-3 py-2.5 pl-28 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
