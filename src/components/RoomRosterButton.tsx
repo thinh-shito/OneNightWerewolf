@@ -48,7 +48,6 @@ export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
     if (view.phase === 'RULES_REVIEW' && p.isReady) return 'Sẵn sàng';
     if (view.phase === 'CURTAIN_PEEK' && p.hasConfirmedCurtain) return 'Đã nhớ vai';
     if (view.phase === 'DAY' && p.wantsEarlyVote) return 'Bỏ phiếu sớm';
-    if (view.phase === 'VOTING' && p.hasVoted) return 'Đã vote';
     return null;
   };
 

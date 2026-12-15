@@ -12,7 +12,6 @@ interface VoteScreenProps {
 
 export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps) {
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
-  const votedCount = view.players.filter((p) => p.hasVoted).length;
   const targets = view.players.filter((p) => p.id !== view.myPlayerId);
 
   return (
@@ -22,7 +21,7 @@ export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps)
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold tracking-wider text-red-300/85 uppercase">
-              Giờ Phán Quyết · {votedCount}/{view.players.length} đã chốt
+              Giờ Phán Quyết
             </p>
             <h1 className="font-display text-3xl font-bold text-amber-50">Chỉ Tay Bỏ Phiếu</h1>
           </div>
@@ -39,8 +38,7 @@ export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps)
               Người chơi đang bỏ phiếu...
             </h2>
             <p className="text-sm text-sky-200/80">
-              Đã có {votedCount}/{view.players.length} người chốt phiếu. Kết quả sẽ lật mở ngay khi
-              hoàn tất!
+              Kết quả sẽ lật mở ngay khi tất cả hoàn tất bỏ phiếu!
             </p>
           </div>
         ) : (
