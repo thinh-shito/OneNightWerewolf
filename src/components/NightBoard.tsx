@@ -12,9 +12,10 @@ interface NightBoardProps {
   view: ClientGameView;
   clockOffsetMs: number;
   onAction: (payload: NightActionPayload) => void;
+  onDone?: () => void;
 }
 
-export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
+export function NightBoard({ view, clockOffsetMs, onAction, onDone }: NightBoardProps) {
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
   const night = view.night;
 
@@ -140,14 +141,27 @@ export function NightBoard({ view, clockOffsetMs, onAction }: NightBoardProps) {
     if (!isMyTurn || !myActionType) return null;
     if (myResult?.completed) {
       return (
-        <div className="mt-3 space-y-2 text-center">
+        <div className="mt-3 space-y-3 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
             <CheckCircle2 className="h-4 w-4" />
-            Đã hoàn thành lượt — chờ hết giờ để tránh lộ thông tin
+            Đã hoàn thành lượt
           </div>
           <p className="text-sm leading-relaxed text-amber-100">{myResult.summaryVi}</p>
           {renderHighlights()}
           {renderRevealedCards()}
+          {onDone && (
+            <button
+              type="button"
+              disabled={Boolean(myResult.acknowledged)}
+              onClick={onDone}
+              className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-4 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.98] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
+            >
+              <Check className="h-4 w-4 stroke-[2.5]" />
+              {myResult.acknowledged
+                ? 'Đã xác nhận — Chờ đồng đội...'
+                : 'Đã xong — Chuyển lượt kế tiếp'}
+            </button>
+          )}
         </div>
       );
     }

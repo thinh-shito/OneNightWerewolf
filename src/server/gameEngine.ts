@@ -1154,6 +1154,27 @@ export function applyNightAction(
   return { ok: false, errorVi: 'Không thể thực hiện hành động này.' };
 }
 
+export function acknowledgeNightStep(
+  state: EngineGameState,
+  playerId: string
+): { ok: boolean; errorVi?: string } {
+  const item = state.schedule[state.currentStepIndex];
+  if (!item) {
+    return { ok: false, errorVi: 'Không ở trong lượt ban đêm hợp lệ.' };
+  }
+  const actors = getActiveActorsForStep(state, item.stepId);
+  if (!actors.includes(playerId)) {
+    return { ok: false, errorVi: 'Hiện chưa phải lượt của bạn.' };
+  }
+  const key = stepResultKey(item.stepId, playerId);
+  const existing = state.stepResults[key];
+  if (!existing?.completed) {
+    return { ok: false, errorVi: 'Hãy hoàn thành hành động trước khi chuyển lượt.' };
+  }
+  existing.acknowledged = true;
+  return { ok: true };
+}
+
 /**
  * Auto-completes mandatory actions on step timeout so disconnected players never stall the room.
  */

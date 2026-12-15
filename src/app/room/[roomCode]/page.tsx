@@ -42,6 +42,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     markRulesReady,
     confirmCurtain,
     sendNightAction,
+    finishNightStep,
     toggleEarlyVote,
     castVote,
     playAgain,
@@ -237,7 +238,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
             <CurtainReveal view={view} onConfirm={confirmCurtain} onCancelGame={cancelGame} />
           )}
           {view.phase === 'NIGHT' && (
-            <NightBoard view={view} clockOffsetMs={clockOffsetMs} onAction={sendNightAction} />
+            <NightBoard
+              view={view}
+              clockOffsetMs={clockOffsetMs}
+              onAction={sendNightAction}
+              onDone={finishNightStep}
+            />
           )}
           {view.phase === 'DAY' && (
             <DayTable

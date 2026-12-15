@@ -355,7 +355,34 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       const res = roomManager.handleNightAction(ctx.room, ctx.playerId, payload);
       cb?.(res);
       if (res.ok) {
-        // Anti-meta: only update the acting player's view; never advance timer early!
+        const player = ctx.room.players.find((p) => p.id === ctx.playerId);
+        if (player?.socketId) {
+          io.to(player.socketId).emit(
+            'room:state',
+            roomManager.projectRoomForPlayer(ctx.room, player.id)
+          );
+        }
+      }
+    });
+
+    socket.on('night:done', (cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.handleNightDone(ctx.room, ctx.playerId);
+      cb?.({ ok: res.ok, errorVi: res.errorVi });
+      if (!res.ok) return;
+
+      if (res.stepFinished) {
+        clearPhaseTimer(ctx.room);
+        const stillInNight = roomManager.finishCurrentNightStep(ctx.room);
+        broadcastRoomState(ctx.room);
+        if (stillInNight) {
+          scheduleNightStepTimeout(ctx.room);
+        } else {
+          broadcastToast(ctx.room, 'Trời đã sáng! Bắt đầu thảo luận truy tìm Ma Sói.', 'info');
+          scheduleDayTimeout(ctx.room);
+        }
+      } else {
         const player = ctx.room.players.find((p) => p.id === ctx.playerId);
         if (player?.socketId) {
           io.to(player.socketId).emit(

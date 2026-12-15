@@ -257,6 +257,7 @@ export function useRoomSocket(roomCode?: string) {
     (payload: NightActionPayload) => emitSimple('night:action', payload),
     [emitSimple]
   );
+  const finishNightStep = useCallback(() => emitSimple('night:done'), [emitSimple]);
   const toggleEarlyVote = useCallback(() => emitSimple('day:toggle_early_vote'), [emitSimple]);
   const sendChat = useCallback(
     (text: string) => emitSimple('chat:send', { text }),
@@ -291,6 +292,7 @@ export function useRoomSocket(roomCode?: string) {
     markRulesReady,
     confirmCurtain,
     sendNightAction,
+    finishNightStep,
     toggleEarlyVote,
     sendChat,
     castVote,

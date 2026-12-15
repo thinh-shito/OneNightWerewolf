@@ -469,7 +469,15 @@ export default function PreviewPage() {
               </button>
             )}
           </div>
-          <NightBoard view={baseView} clockOffsetMs={0} onAction={handlePreviewNightAction} />
+          <NightBoard
+            view={baseView}
+            clockOffsetMs={0}
+            onAction={handlePreviewNightAction}
+            onDone={() => {
+              setPreviewNightResult(null);
+              setNightMode((m) => (m === 'active_seer' ? 'active_robber' : 'sleep'));
+            }}
+          />
         </div>
       )}
 

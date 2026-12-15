@@ -14,6 +14,7 @@ import type {
 } from '../shared/types';
 import {
   type EngineGameState,
+  acknowledgeNightStep,
   applyNightAction,
   castVote,
   dealGame,
@@ -613,6 +614,32 @@ export class RoomManager {
     this.touch(room);
     const outcome = applyNightAction(room.game, playerId, payload);
     return { ok: outcome.ok, errorVi: outcome.errorVi };
+  }
+
+  handleNightDone(
+    room: ServerRoom,
+    playerId: string
+  ): { ok: boolean; errorVi?: string; stepFinished?: boolean } {
+    if (room.phase !== 'NIGHT' || !room.game) {
+      return { ok: false, errorVi: 'Hiện không phải giai đoạn Ban Đêm.' };
+    }
+    const res = acknowledgeNightStep(room.game, playerId);
+    if (!res.ok) return res;
+    this.touch(room);
+
+    const currentStep = room.game.schedule[room.game.currentStepIndex];
+    const actors = getActiveActorsForStep(room.game, currentStep.stepId);
+    const activeHumans = actors.filter((id) => {
+      const p = room.players.find((pl) => pl.id === id);
+      return p && p.isConnected && !p.isBot;
+    });
+
+    const stepFinished = activeHumans.every((id) => {
+      const r = room.game!.stepResults[stepResultKey(currentStep.stepId, id)];
+      return Boolean(r?.completed && r?.acknowledged);
+    });
+
+    return { ok: true, stepFinished };
   }
 
   finishCurrentNightStep(room: ServerRoom, now: number = Date.now()): boolean {

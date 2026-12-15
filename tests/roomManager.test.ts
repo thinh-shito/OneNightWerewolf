@@ -146,4 +146,41 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(room.players.some((p) => p.id === p2.id)).toBe(true);
     expect(room.spectators).toHaveLength(0);
   });
+
+  it('advances night step immediately when active actor clicks night:done (handleNightDone)', () => {
+    const rm = new RoomManager();
+    const { room, player: p1 } = rm.createRoom('P1', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'P2', 's2').player!;
+    const p3 = rm.joinRoom(room.roomCode, 'P3', 's3').player!;
+
+    room.selectedDeck = ['Troublemaker', 'Insomniac', 'Villager', 'Werewolf', 'Seer', 'Drunk'];
+    rm.startCurtainPeek(room, () => 0.1);
+    // Force exact roles so p1 is Troublemaker and p2 is Insomniac
+    room.game!.initialRoles = { [p1.id]: 'Troublemaker', [p2.id]: 'Insomniac', [p3.id]: 'Villager' };
+    room.game!.currentCards = { ...room.game!.initialRoles };
+    room.game!.schedule = [
+      { stepId: '7', roleId: 'Troublemaker', labelVi: 'Kẻ Phá Rối' },
+      { stepId: '9', roleId: 'Insomniac', labelVi: 'Kẻ Mất Ngủ' },
+    ];
+
+    rm.startNightStep(room, 0);
+    // Cannot click done before performing Troublemaker swap
+    expect(rm.handleNightDone(room, p1.id).ok).toBe(false);
+
+    // Perform Troublemaker swap, then click done -> stepFinished === true immediately
+    expect(
+      rm.handleNightAction(room, p1.id, {
+        type: 'troublemaker_swap',
+        targetPlayerIds: [p2.id, p3.id],
+      }).ok
+    ).toBe(true);
+    const doneRes = rm.handleNightDone(room, p1.id);
+    expect(doneRes.ok).toBe(true);
+    expect(doneRes.stepFinished).toBe(true);
+
+    // Advance immediately to Insomniac
+    const stillInNight = rm.finishCurrentNightStep(room);
+    expect(stillInNight).toBe(true);
+    expect(room.game!.schedule[room.game!.currentStepIndex].stepId).toBe('9');
+  });
 });

@@ -137,6 +137,7 @@ export interface NightPersonalResult {
   witchPendingCenterIndex?: number | null;
   eligibleTargetIds?: string[];
   completed: boolean;
+  acknowledged?: boolean;
 }
 
 export interface NightScheduleItem {
@@ -268,6 +269,7 @@ export interface ClientToServerEvents {
     payload: NightActionPayload,
     cb?: (res: ActionResponse) => void
   ) => void;
+  'night:done': (cb?: (res: ActionResponse) => void) => void;
   'day:toggle_early_vote': (cb?: (res: ActionResponse) => void) => void;
   'chat:send': (
     payload: { text: string },
