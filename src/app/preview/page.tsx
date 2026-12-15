@@ -15,7 +15,13 @@ import { RulesReviewView } from '@/components/RulesReviewView';
 import { VoteScreen } from '@/components/VoteScreen';
 import { getRecommendedDeck } from '@/shared/deckValidation';
 import { ROLES_REGISTRY, getRoleById } from '@/shared/roles.registry';
-import type { ClientGameView, NightActionType, RoomSettings } from '@/shared/types';
+import type {
+  ClientGameView,
+  NightActionPayload,
+  NightActionType,
+  NightPersonalResult,
+  RoomSettings,
+} from '@/shared/types';
 
 type PreviewTab =
   | 'CARDS'
@@ -94,6 +100,7 @@ export default function PreviewPage() {
   });
   const [curtainRoleId, setCurtainRoleId] = useState<string>('Werewolf');
   const [nightMode, setNightMode] = useState<'active_seer' | 'active_robber' | 'sleep'>('active_seer');
+  const [previewNightResult, setPreviewNightResult] = useState<NightPersonalResult | null>(null);
   const [voteTarget, setVoteTarget] = useState<string | null>('p2');
   const [chat, setChat] = useState([
     {
@@ -154,7 +161,7 @@ export default function PreviewPage() {
             : nightMode === 'active_robber'
             ? getRoleById('Robber').nightPromptVi ?? null
             : null,
-        myResult: null,
+        myResult: nightMode === 'sleep' ? null : previewNightResult,
         hasCenterWolf: deck.includes('AlphaWerewolf'),
         centerCardCount: deck.includes('AlphaWerewolf') ? 4 : 3,
       },
@@ -247,7 +254,57 @@ export default function PreviewPage() {
         ],
       },
     };
-  }, [chat, curtainRoleId, deck, nightMode, now, settings, tab, voteTarget]);
+  }, [chat, curtainRoleId, deck, nightMode, now, previewNightResult, settings, tab, voteTarget]);
+
+  const handlePreviewNightAction = (payload: NightActionPayload) => {
+    const demoRoles: Record<string, string> = {
+      p2: 'Werewolf',
+      p3: 'Troublemaker',
+      p4: 'BodyGuard',
+    };
+    const demoCenter = ['Drunk', 'MysticWolf', 'Villager'];
+    const nameOf = (id: string) => DEMO_PLAYERS.find((p) => p.id === id)?.name ?? id;
+
+    if (payload.type === 'seer_peek_player') {
+      const r = demoRoles[payload.targetPlayerId] ?? 'Villager';
+      setPreviewNightResult({
+        stepId: '5',
+        actionType: 'seer_peek',
+        summaryVi: `Lá bài của ${nameOf(payload.targetPlayerId)} là: ${getRoleById(r).nameVi}.`,
+        revealedPlayers: [{ playerId: payload.targetPlayerId, roleId: r }],
+        completed: true,
+      });
+      return;
+    }
+
+    if (payload.type === 'seer_peek_center') {
+      const [i1, i2] = payload.centerIndices;
+      const r1 = demoCenter[i1] ?? 'Villager';
+      const r2 = demoCenter[i2] ?? 'Villager';
+      setPreviewNightResult({
+        stepId: '5',
+        actionType: 'seer_peek',
+        summaryVi: `2 lá giữa bàn là: #${i1 + 1} ${getRoleById(r1).nameVi} và #${i2 + 1} ${getRoleById(r2).nameVi}.`,
+        revealedCenter: [
+          { centerIndex: i1, roleId: r1 },
+          { centerIndex: i2, roleId: r2 },
+        ],
+        completed: true,
+      });
+      return;
+    }
+
+    if (payload.type === 'robber_swap') {
+      const stolen = demoRoles[payload.targetPlayerId] ?? 'Werewolf';
+      setPreviewNightResult({
+        stepId: '6',
+        actionType: 'robber_swap',
+        summaryVi: `Bạn đã cướp bài của ${nameOf(payload.targetPlayerId)}! Vai trò mới của bạn là: ${getRoleById(stolen).nameVi}.`,
+        revealedPlayers: [{ playerId: 'p1', roleId: stolen }],
+        completed: true,
+      });
+    }
+  };
 
   return (
     <div className="moonlit-bg min-h-dvh w-full">
@@ -356,7 +413,7 @@ export default function PreviewPage() {
 
       {tab === 'NIGHT' && (
         <div>
-          <div className="flex justify-center gap-2 bg-[#06070f] px-4 pt-3">
+          <div className="flex flex-wrap justify-center gap-2 bg-[#06070f] px-4 pt-3">
             {[
               { id: 'active_seer', label: 'Lượt Tiên Tri' },
               { id: 'active_robber', label: 'Lượt Đạo Tặc' },
@@ -365,7 +422,10 @@ export default function PreviewPage() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setNightMode(m.id as typeof nightMode)}
+                onClick={() => {
+                  setNightMode(m.id as typeof nightMode);
+                  setPreviewNightResult(null);
+                }}
                 className={`min-h-9 rounded-xl px-3 text-xs font-semibold ${
                   nightMode === m.id
                     ? 'bg-indigo-400 text-zinc-950'
@@ -375,8 +435,17 @@ export default function PreviewPage() {
                 {m.label}
               </button>
             ))}
+            {previewNightResult && (
+              <button
+                type="button"
+                onClick={() => setPreviewNightResult(null)}
+                className="min-h-9 rounded-xl border border-amber-400/45 bg-amber-500/20 px-3 text-xs font-semibold text-amber-100"
+              >
+                Thử lại lượt này
+              </button>
+            )}
           </div>
-          <NightBoard view={baseView} clockOffsetMs={0} onAction={() => {}} />
+          <NightBoard view={baseView} clockOffsetMs={0} onAction={handlePreviewNightAction} />
         </div>
       )}
 
