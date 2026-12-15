@@ -3,17 +3,17 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  CheckCircle2,
   Clock,
   Lock,
   MessageCircle,
   Send,
   Sun,
-  Tag,
   Vote,
   X,
 } from 'lucide-react';
 import { useSyncedCountdown } from '@/hooks/useRoomSocket';
-import { getAssetImageUrl, getRoleById } from '@/shared/roles.registry';
+import { ROLES_REGISTRY, getAssetImageUrl } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
 import { RoleCard } from './RoleCard';
 import { RoleDetailModal } from './RoleDetailModal';
@@ -27,8 +27,6 @@ interface DayTableProps {
 
 export function DayTable({ view, clockOffsetMs, onToggleEarlyVote, onSendChat }: DayTableProps) {
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
-  const [suspicions, setSuspicions] = useState<Record<string, string>>({});
-  const [taggingPlayerId, setTaggingPlayerId] = useState<string | null>(null);
   const [inspectRoleId, setInspectRoleId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatText, setChatText] = useState('');
@@ -38,7 +36,17 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote, onSendChat }:
   const earlyVoteCount = view.players.filter((p) => p.wantsEarlyVote).length;
   const majorityNeeded = Math.floor(view.players.length / 2) + 1;
 
-  const uniqueRoles = useMemo(() => Array.from(new Set(view.selectedDeck)), [view.selectedDeck]);
+  // Group & sort cards in canonical wake order
+  const deckCards = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const id of view.selectedDeck) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const orderIndex = new Map(ROLES_REGISTRY.map((r, i) => [r.id, i]));
+    return Array.from(counts.entries()).sort(
+      (a, b) => (orderIndex.get(a[0]) ?? 999) - (orderIndex.get(b[0]) ?? 999)
+    );
+  }, [view.selectedDeck]);
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
@@ -100,95 +108,63 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote, onSendChat }:
           </div>
 
           {/* Locked Card Reminder */}
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs text-amber-100/75">
+          <div className="flex items-center gap-3 rounded-2xl border border-amber-300/20 bg-black/45 px-3.5 py-2.5 text-xs text-amber-100/80">
             <img
               src={getAssetImageUrl('purdah', 480)}
               alt="Bài úp"
-              className="h-10 w-8 rounded border border-amber-300/40 object-cover"
+              className="h-10 w-8 shrink-0 rounded border border-amber-300/40 object-cover"
             />
             <div className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
               <span>
-                Lá bài trước mặt bạn đã bị <strong>khóa</strong> trong ban ngày. Hãy dùng trí nhớ và
+                Lá bài trước mặt bạn đã bị <strong>khóa</strong> trong ban ngày. Hãy lắng nghe và
                 suy luận!
               </span>
             </div>
           </div>
 
-          {/* Visual Seating Table with Private Suspicion Tags */}
-          <div className="gilded-panel rounded-3xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-100">
-                <Tag className="h-4 w-4 text-amber-300" />
-                Sơ đồ bàn chơi · Ghi chú nghi ngờ riêng
-              </h2>
-              <span className="text-[11px] text-amber-200/70">Chỉ mình bạn thấy</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {view.players.map((p) => {
-                const suspectedRoleId = suspicions[p.id];
-                const suspectedRole = suspectedRoleId ? getRoleById(suspectedRoleId) : null;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setTaggingPlayerId(p.id)}
-                    className={`flex min-h-20 flex-col items-start justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-                      p.id === view.myPlayerId
-                        ? 'border-amber-400/50 bg-amber-500/10'
-                        : 'border-white/10 bg-black/35 hover:border-amber-300/40'
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-1">
-                      <span className="truncate text-sm font-semibold text-amber-50">
-                        {p.name}
-                        {p.id === view.myPlayerId && (
-                          <span className="ml-1 text-[11px] text-amber-300">(Bạn)</span>
-                        )}
-                      </span>
-                      {p.wantsEarlyVote && (
-                        <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          Vote
-                        </span>
-                      )}
-                    </div>
-
-                    {suspectedRole ? (
-                      <span className="mt-2 inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-100">
-                        Nghi: {suspectedRole.nameVi}
-                      </span>
-                    ) : (
-                      <span className="mt-2 text-[11px] text-amber-100/45">
-                        + Gắn ghi chú vai trò
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Active Deck Reference Strip */}
-          <div className="gilded-panel rounded-3xl p-4">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-100">
+          {/* Showcase Grid: Cards in This Match */}
+          <div className="gilded-panel rounded-3xl p-4 sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-amber-100 sm:text-base">
                 <BookOpen className="h-4 w-4 text-amber-300" />
-                Kho thẻ bài trong ván
+                Thẻ bài trong ván ({view.selectedDeck.length} lá)
               </h2>
-              <span className="text-[11px] text-amber-200/70">Chạm để xem chức năng</span>
+              <span className="rounded-full border border-amber-300/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200/85">
+                Chạm thẻ xem luật
+              </span>
             </div>
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
-              {uniqueRoles.map((roleId) => (
-                <div key={roleId} className="shrink-0">
+
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+              {deckCards.map(([roleId, count]) => (
+                <div key={roleId} className="flex flex-col items-center">
                   <RoleCard
                     roleId={roleId}
-                    size="xs"
+                    size="md"
+                    badgeText={count > 1 ? `×${count} lá` : undefined}
                     onClick={() => setInspectRoleId(roleId)}
+                    className="!w-full max-w-[180px] transition-transform duration-200 hover:-translate-y-1"
                   />
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Compact Early-Vote Player Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {view.players.map((p) => (
+              <span
+                key={p.id}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  p.wantsEarlyVote
+                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                    : 'border-white/10 bg-white/5 text-amber-100/70'
+                }`}
+              >
+                {p.wantsEarlyVote && <CheckCircle2 className="h-3.5 w-3.5" />}
+                {p.name}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -302,67 +278,6 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote, onSendChat }:
                 <Send className="h-4 w-4" />
               </button>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Private Suspicion Tag Picker Modal */}
-      {taggingPlayerId && (
-        <div
-          onClick={() => setTaggingPlayerId(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="gilded-panel w-full max-w-sm rounded-3xl p-5"
-          >
-            <h3 className="font-display text-xl font-bold text-amber-50">
-              Ghi chú cho {view.players.find((p) => p.id === taggingPlayerId)?.name}
-            </h3>
-            <p className="mt-1 text-xs text-amber-200/70">
-              Chọn vai trò bạn nghi ngờ người này đang giữ (chỉ hiển thị trên máy bạn).
-            </p>
-            <div className="mt-3 grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
-              {uniqueRoles.map((roleId) => {
-                const r = getRoleById(roleId);
-                return (
-                  <button
-                    key={roleId}
-                    type="button"
-                    onClick={() => {
-                      setSuspicions((prev) => ({ ...prev, [taggingPlayerId]: roleId }));
-                      setTaggingPlayerId(null);
-                    }}
-                    className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-left text-xs font-semibold text-amber-100 hover:border-amber-400 hover:bg-amber-500/20"
-                  >
-                    {r.nameVi}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSuspicions((prev) => {
-                    const next = { ...prev };
-                    delete next[taggingPlayerId];
-                    return next;
-                  });
-                  setTaggingPlayerId(null);
-                }}
-                className="min-h-11 flex-1 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold text-amber-100/80"
-              >
-                Xóa ghi chú
-              </button>
-              <button
-                type="button"
-                onClick={() => setTaggingPlayerId(null)}
-                className="min-h-11 flex-1 rounded-xl bg-amber-400 text-xs font-bold text-zinc-950"
-              >
-                Đóng
-              </button>
-            </div>
           </div>
         </div>
       )}
