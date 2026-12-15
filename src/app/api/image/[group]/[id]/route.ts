@@ -57,7 +57,7 @@ export async function GET(
     // 1. Fast path: serve build-time pre-generated WebP directly from disk (zero CPU!)
     const prebuiltPath = resolvePrebuiltWebp(group, decodedId, width);
     if (prebuiltPath) {
-      buffer = fs.readFileSync(prebuiltPath);
+      buffer = fs.readFileSync(/*turbopackIgnore: true*/ prebuiltPath);
     } else {
       // 2. Fallback: on-the-fly Sharp conversion for newly added dev PNGs
       const filePath = resolvePngPath(group, decodedId);
