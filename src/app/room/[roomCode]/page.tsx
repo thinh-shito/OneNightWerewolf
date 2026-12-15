@@ -28,6 +28,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     reconnecting,
     joinRoom,
     leaveRoom,
+    addBot,
     openDeckSetup,
     backToLobby,
     updateDeck,
@@ -170,7 +171,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
       {view && (
         <>
           {view.phase === 'LOBBY' && (
-            <LobbyView view={view} onOpenDeckSetup={openDeckSetup} onLeave={handleLeave} />
+            <LobbyView
+              view={view}
+              onOpenDeckSetup={openDeckSetup}
+              onAddBot={addBot}
+              onLeave={handleLeave}
+            />
           )}
           {view.phase === 'DECK_SETUP' && (
             <DeckSetupView

@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Crown, LogOut, QrCode, Sparkles, Users, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, LogOut, QrCode, Sparkles, Users, WifiOff } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ClientGameView } from '@/shared/types';
 
 interface LobbyViewProps {
   view: ClientGameView;
   onOpenDeckSetup: () => void;
+  onAddBot?: () => void;
   onLeave: () => void;
 }
 
-export function LobbyView({ view, onOpenDeckSetup, onLeave }: LobbyViewProps) {
+export function LobbyView({ view, onOpenDeckSetup, onAddBot, onLeave }: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
@@ -99,7 +100,19 @@ export function LobbyView({ view, onOpenDeckSetup, onLeave }: LobbyViewProps) {
             <Users className="h-4 w-4 text-amber-300" />
             Người chơi trong phòng ({view.players.length}/10)
           </h2>
-          <span className="text-xs text-amber-200/70">Tối thiểu 3 người</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-amber-200/70">Tối thiểu 3 người</span>
+            {isHost && onAddBot && process.env.NODE_ENV !== 'production' && view.players.length < 10 && (
+              <button
+                type="button"
+                onClick={onAddBot}
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-indigo-400/45 bg-indigo-500/20 px-2.5 text-xs font-semibold text-indigo-100 transition hover:bg-indigo-500/30"
+              >
+                <Bot className="h-3.5 w-3.5" />
+                + Bot Test
+              </button>
+            )}
+          </div>
         </div>
 
         <ul className="space-y-2">
@@ -125,6 +138,12 @@ export function LobbyView({ view, onOpenDeckSetup, onLeave }: LobbyViewProps) {
               </div>
 
               <div className="flex items-center gap-2">
+                {p.isBot && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/45 bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
+                    <Bot className="h-3 w-3" />
+                    Bot
+                  </span>
+                )}
                 {p.isHost && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
                     <Crown className="h-3 w-3" />

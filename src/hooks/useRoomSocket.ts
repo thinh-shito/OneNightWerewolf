@@ -222,6 +222,7 @@ export function useRoomSocket(roomCode?: string) {
     await emitSimple('room:leave');
   }, [emitSimple, roomCode]);
 
+  const addBot = useCallback(() => emitSimple('room:add_bot'), [emitSimple]);
   const openDeckSetup = useCallback(() => emitSimple('room:open_deck_setup'), [emitSimple]);
   const backToLobby = useCallback(() => emitSimple('room:back_to_lobby'), [emitSimple]);
   const updateDeck = useCallback(
@@ -261,6 +262,7 @@ export function useRoomSocket(roomCode?: string) {
     createRoom,
     joinRoom,
     leaveRoom,
+    addBot,
     openDeckSetup,
     backToLobby,
     updateDeck,

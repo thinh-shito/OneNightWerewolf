@@ -29,6 +29,7 @@ export interface ServerPlayer {
   name: string;
   sessionToken: string;
   socketId: string | null;
+  isBot?: boolean;
   isConnected: boolean;
   joinedAt: number;
   isReady: boolean;
@@ -378,6 +379,57 @@ export class RoomManager {
     return { ok: true };
   }
 
+  addBotPlayer(
+    room: ServerRoom,
+    actorId: string,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string; bot?: ServerPlayer } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có thể thêm Bot Test.' };
+    }
+    if (room.phase !== 'LOBBY') {
+      return { ok: false, errorVi: 'Chỉ thêm Bot Test khi đang ở Sảnh Chờ.' };
+    }
+    if (room.players.length >= 10) {
+      return { ok: false, errorVi: 'Phòng đã đủ tối đa 10 người chơi.' };
+    }
+
+    const botNames = [
+      'Bot Lan',
+      'Bot Hùng',
+      'Bot Mai',
+      'Bot Khoa',
+      'Bot Vy',
+      'Bot Tuấn',
+      'Bot Linh',
+      'Bot Nam',
+      'Bot Thảo',
+    ];
+    const used = new Set(room.players.map((p) => p.name.toLowerCase()));
+    const name =
+      botNames.find((n) => !used.has(n.toLowerCase())) ?? `Bot #${room.players.length + 1}`;
+
+    const bot: ServerPlayer = {
+      id: crypto.randomUUID(),
+      name,
+      sessionToken: crypto.randomUUID(),
+      socketId: null,
+      isBot: true,
+      isConnected: true,
+      joinedAt: now,
+      isReady: false,
+      hasConfirmedCurtain: false,
+      wantsEarlyVote: false,
+    };
+
+    room.players.push(bot);
+    if (room.players.length >= 3) {
+      room.selectedDeck = getRecommendedDeck(room.players.length);
+    }
+    this.touch(room, now);
+    return { ok: true, bot };
+  }
+
   startRulesReview(
     room: ServerRoom,
     actorId: string,
@@ -395,7 +447,7 @@ export class RoomManager {
     room.endgame = null;
     room.game = null;
     for (const p of room.players) {
-      p.isReady = false;
+      p.isReady = Boolean(p.isBot);
       p.hasConfirmedCurtain = false;
       p.wantsEarlyVote = false;
     }
@@ -416,7 +468,7 @@ export class RoomManager {
     room.phase = 'CURTAIN_PEEK';
     room.phaseEndsAt = null;
     for (const p of room.players) {
-      p.hasConfirmedCurtain = false;
+      p.hasConfirmedCurtain = Boolean(p.isBot);
     }
     this.touch(room, now);
   }
@@ -472,6 +524,15 @@ export class RoomManager {
     room.phaseEndsAt = now + VOTING_SECONDS * 1000;
     if (room.game) {
       room.game.votes = {};
+      // Dev Bot players cast a random valid non-self vote automatically
+      for (const p of room.players) {
+        if (!p.isBot) continue;
+        const others = room.players.filter((o) => o.id !== p.id);
+        if (others.length > 0) {
+          const target = others[Math.floor(Math.random() * others.length)];
+          castVote(room.game, p.id, target.id);
+        }
+      }
     }
     this.touch(room, now);
   }
@@ -558,6 +619,7 @@ export class RoomManager {
       id: p.id,
       name: p.name,
       isHost: p.id === room.hostPlayerId,
+      isBot: Boolean(p.isBot),
       isConnected: p.isConnected,
       isReady: p.isReady,
       hasConfirmedCurtain: p.hasConfirmedCurtain,

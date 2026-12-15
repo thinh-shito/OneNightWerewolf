@@ -82,6 +82,7 @@ export interface PublicPlayer {
   id: string;
   name: string;
   isHost: boolean;
+  isBot?: boolean;
   isConnected: boolean;
   isReady: boolean;
   hasConfirmedCurtain: boolean;
@@ -224,6 +225,7 @@ export interface ClientToServerEvents {
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
   ) => void;
   'room:leave': (cb?: (res: ActionResponse) => void) => void;
+  'room:add_bot': (cb?: (res: ActionResponse) => void) => void;
   'room:open_deck_setup': (cb?: (res: ActionResponse) => void) => void;
   'room:back_to_lobby': (cb?: (res: ActionResponse) => void) => void;
   'deck:update': (

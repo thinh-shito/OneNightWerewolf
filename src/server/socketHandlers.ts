@@ -188,6 +188,21 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       }
     });
 
+    socket.on('room:add_bot', (cb) => {
+      if (process.env.NODE_ENV === 'production') {
+        cb?.({ ok: false, errorVi: 'Tính năng Bot Test chỉ khả dụng ở môi trường phát triển.' });
+        return;
+      }
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.addBotPlayer(ctx.room, ctx.playerId);
+      cb?.({ ok: res.ok, errorVi: res.errorVi });
+      if (res.ok && res.bot) {
+        broadcastToast(ctx.room, `Đã thêm ${res.bot.name} (Bot Test).`, 'info');
+        broadcastRoomState(ctx.room);
+      }
+    });
+
     socket.on('room:open_deck_setup', (cb) => {
       const ctx = getActorRoom();
       if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
@@ -304,9 +319,9 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       }
       roomManager.touch(ctx.room);
 
-      const connected = ctx.room.players.filter((p) => p.isConnected);
-      const yesCount = connected.filter((p) => p.wantsEarlyVote).length;
-      if (connected.length > 0 && yesCount > connected.length / 2) {
+      const connectedHumans = ctx.room.players.filter((p) => p.isConnected && !p.isBot);
+      const yesCount = connectedHumans.filter((p) => p.wantsEarlyVote).length;
+      if (connectedHumans.length > 0 && yesCount > connectedHumans.length / 2) {
         clearPhaseTimer(ctx.room);
         roomManager.startVotingPhase(ctx.room);
         broadcastToast(ctx.room, 'Đa số đồng ý bỏ phiếu sớm! Chuyển sang Bỏ Phiếu.', 'warning');
