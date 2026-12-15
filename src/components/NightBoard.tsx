@@ -35,8 +35,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
 
   if (!night) return null;
 
-  const { currentStep, schedule, currentStepIndex, isMyTurn, myActionType, myPromptVi, myResult } =
-    night;
+  const { currentStep, isMyTurn, myActionType, myPromptVi, myResult } = night;
   const otherPlayers = view.players.filter((p) => p.id !== view.myPlayerId);
   const getPlayerName = (id: string) =>
     id === view.myPlayerId ? 'chính mình' : view.players.find((p) => p.id === id)?.name ?? id;
@@ -612,41 +611,19 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
   return (
     <div className="night-bg min-h-dvh w-full px-4 py-5">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        {/* Top Night Progress */}
+        {/* Top Night Header (never leaks active role name to sleeping players) */}
         <div className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-500/20">
             <Moon className="h-5 w-5 text-indigo-200" />
           </div>
           <div>
             <p className="text-[11px] font-semibold tracking-wider text-indigo-300/80 uppercase">
-              Ban Đêm · Bước {currentStepIndex + 1}/{schedule.length}
+              Ban Đêm
             </p>
             <h1 className="font-display text-2xl font-bold text-amber-50">
-              {currentStep.labelVi}
+              {isMyTurn ? currentStep.labelVi : 'Màn Đêm Đang Diễn Ra'}
             </h1>
           </div>
-        </div>
-
-        {/* Horizontal Night Timeline */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {schedule.map((step, idx) => {
-            const isCurrent = idx === currentStepIndex;
-            const isPast = idx < currentStepIndex;
-            return (
-              <div
-                key={step.stepId}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                  isCurrent
-                    ? 'border-amber-400 bg-amber-500/25 text-amber-100'
-                    : isPast
-                    ? 'border-indigo-400/25 bg-indigo-950/40 text-indigo-300/60 line-through'
-                    : 'border-white/10 bg-white/[0.03] text-zinc-400'
-                }`}
-              >
-                {step.labelVi}
-              </div>
-            );
-          })}
         </div>
 
         {/* Main Night Stage */}
@@ -683,10 +660,10 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
               <Moon className="h-8 w-8 text-indigo-200" />
             </motion.div>
             <h2 className="font-display text-2xl font-bold text-amber-100">
-              Đang gọi {currentStep.labelVi}...
+              Màn đêm đang diễn ra...
             </h2>
             <p className="mt-2 max-w-xs text-sm text-indigo-200/75">
-              Mọi người hãy nhắm mắt và giữ im lặng. Đừng để lộ biểu cảm nhé!
+              Hãy giữ im lặng, giữ vẻ mặt bình thản và chờ đến lượt của bạn nhé!
             </p>
           </div>
         )}

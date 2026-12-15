@@ -939,9 +939,11 @@ export class RoomManager {
       }
 
       nightView = {
-        schedule: room.game.schedule,
-        currentStepIndex: room.game.currentStepIndex,
-        currentStep,
+        schedule: [],
+        currentStepIndex: 0,
+        currentStep: isMyTurn
+          ? currentStep
+          : { stepId: '1', roleId: 'Werewolf', labelVi: 'Ban Đêm' },
         isMyTurn,
         myActionType,
         myPromptVi,
