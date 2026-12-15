@@ -118,8 +118,12 @@ export function RoleCard({
             />
           </div>
 
-          {/* Bottom velvet scrim with Cormorant Garamond title & optional ability */}
-          <div className="relative z-20 -mt-10 bg-gradient-to-t from-black/95 via-black/82 to-transparent px-2.5 pt-8 pb-2.5 text-center">
+          {/* Bottom velvet scrim with Playfair Display title & full readable ability */}
+          <div
+            className={`relative z-20 bg-gradient-to-t from-black/95 via-black/88 to-transparent px-3 pt-7 pb-3 text-center ${
+              showDescription ? '-mt-16 max-h-[54%] overflow-y-auto' : '-mt-10'
+            }`}
+          >
             <h3
               className={`font-display font-bold leading-tight text-amber-50 drop-shadow ${
                 size === 'lg'
@@ -134,9 +138,14 @@ export function RoleCard({
               {role.nameVi}
             </h3>
             {showDescription && (
-              <p className="mt-1.5 line-clamp-4 text-[11px] leading-relaxed text-amber-100/85 sm:text-xs">
-                {role.descriptionVi}
-              </p>
+              <div className="mt-1.5 rounded-xl border border-amber-300/25 bg-black/60 p-2 text-left">
+                <p className="text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+                  Bạn nên làm gì:
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-amber-50/95 sm:text-xs">
+                  {role.descriptionVi}
+                </p>
+              </div>
             )}
             {badgeText && (
               <div className="mt-1 inline-block rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">

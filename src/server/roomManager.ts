@@ -55,7 +55,7 @@ export interface ServerRoom {
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
-export const RULES_REVIEW_SECONDS = 20;
+export const RULES_REVIEW_SECONDS = 45;
 export const VOTING_SECONDS = 20;
 export const HOST_MIGRATION_GRACE_MS = 15_000;
 
