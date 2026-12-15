@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Ban,
   Bot,
   Check,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Crown,
   Eye,
   LogOut,
+  UserPlus,
   Users,
   WifiOff,
   X,
@@ -18,14 +20,27 @@ import type { ClientGameView } from '@/shared/types';
 
 interface RoomRosterButtonProps {
   view: ClientGameView;
+  onCancelGame?: () => void;
+  onMoveToSpectator?: (targetPlayerId: string) => void;
+  onMoveToPlayer?: (targetSpectatorId: string) => void;
   onLeave: () => void;
 }
 
-export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
+export function RoomRosterButton({
+  view,
+  onCancelGame,
+  onMoveToSpectator,
+  onMoveToPlayer,
+  onLeave,
+}: RoomRosterButtonProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
+  const me = view.players.find((p) => p.id === view.myPlayerId);
+  const isHost = Boolean(me?.isHost);
+  const canSwitchSeats = view.phase === 'LOBBY' || view.phase === 'DECK_SETUP';
   const isInActiveMatch =
     view.phase !== 'LOBBY' && view.phase !== 'DECK_SETUP' && view.phase !== 'ENDGAME';
 
@@ -58,6 +73,7 @@ export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
         type="button"
         onClick={() => {
           setConfirmLeave(false);
+          setConfirmCancel(false);
           setOpen(true);
         }}
         aria-label="Mở danh sách phòng"
@@ -163,11 +179,26 @@ export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
                               </span>
                             )}
                           </div>
-                          {p.isConnected ? (
-                            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-                          ) : (
-                            <WifiOff className="h-3.5 w-3.5 shrink-0 text-red-400" />
-                          )}
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {canSwitchSeats &&
+                              onMoveToSpectator &&
+                              view.players.length > 1 &&
+                              (isHost || p.id === view.myPlayerId) && (
+                                <button
+                                  type="button"
+                                  onClick={() => onMoveToSpectator(p.id)}
+                                  title="Đưa ra ghế Thính giả"
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-950/50 px-1.5 text-[10px] font-semibold text-sky-200 hover:bg-sky-900/60"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                </button>
+                              )}
+                            {p.isConnected ? (
+                              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                            ) : (
+                              <WifiOff className="h-3.5 w-3.5 text-red-400" />
+                            )}
+                          </div>
                         </li>
                       );
                     })}
@@ -201,11 +232,26 @@ export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
                               <span className="ml-1 text-[10px] text-sky-300">(Bạn)</span>
                             )}
                           </span>
-                          {s.isConnected ? (
-                            <span className="h-2 w-2 rounded-full bg-sky-400" />
-                          ) : (
-                            <WifiOff className="h-3.5 w-3.5 text-red-400" />
-                          )}
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {canSwitchSeats &&
+                              onMoveToPlayer &&
+                              view.players.length < 10 &&
+                              (isHost || s.id === view.myPlayerId) && (
+                                <button
+                                  type="button"
+                                  onClick={() => onMoveToPlayer(s.id)}
+                                  title="Vào lại bàn chơi"
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-400/35 bg-emerald-950/50 px-1.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-900/60"
+                                >
+                                  <UserPlus className="h-3 w-3" />
+                                </button>
+                              )}
+                            {s.isConnected ? (
+                              <span className="h-2 w-2 rounded-full bg-sky-400" />
+                            ) : (
+                              <WifiOff className="h-3.5 w-3.5 text-red-400" />
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -213,8 +259,47 @@ export function RoomRosterButton({ view, onLeave }: RoomRosterButtonProps) {
                 </div>
               </div>
 
-              {/* Leave Room Footer */}
-              <div className="mt-3 border-t border-white/10 pt-3">
+              {/* Host Cancel Match + Leave Room Footer */}
+              <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+                {isHost && isInActiveMatch && onCancelGame && (
+                  !confirmCancel ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancel(true)}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/45 bg-amber-950/50 px-3 text-xs font-bold text-amber-200 transition hover:bg-amber-900/60"
+                    >
+                      <Ban className="h-4 w-4" />
+                      Hủy trận về Sảnh Chờ
+                    </button>
+                  ) : (
+                    <div className="space-y-2 rounded-xl border border-amber-400/50 bg-amber-950/70 p-2.5 text-center">
+                      <p className="text-[11px] font-medium text-amber-100">
+                        Hủy ván này và đưa cả phòng về Sảnh Chờ?
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancel(false)}
+                          className="min-h-9 rounded-lg border border-white/15 bg-white/5 text-xs font-semibold text-amber-100"
+                        >
+                          Tiếp tục
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmCancel(false);
+                            setOpen(false);
+                            onCancelGame();
+                          }}
+                          className="min-h-9 rounded-lg bg-amber-400 text-xs font-bold text-zinc-950"
+                        >
+                          Xác nhận hủy
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
+
                 {!confirmLeave ? (
                   <button
                     type="button"

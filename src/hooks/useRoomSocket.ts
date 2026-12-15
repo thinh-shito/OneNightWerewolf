@@ -231,6 +231,15 @@ export function useRoomSocket(roomCode?: string) {
   }, [emitSimple, roomCode]);
 
   const addBot = useCallback(() => emitSimple('room:add_bot'), [emitSimple]);
+  const cancelGame = useCallback(() => emitSimple('room:cancel_game'), [emitSimple]);
+  const moveToSpectator = useCallback(
+    (targetPlayerId: string) => emitSimple('room:move_to_spectator', { targetPlayerId }),
+    [emitSimple]
+  );
+  const moveToPlayer = useCallback(
+    (targetSpectatorId: string) => emitSimple('room:move_to_player', { targetSpectatorId }),
+    [emitSimple]
+  );
   const openDeckSetup = useCallback(() => emitSimple('room:open_deck_setup'), [emitSimple]);
   const backToLobby = useCallback(() => emitSimple('room:back_to_lobby'), [emitSimple]);
   const updateDeck = useCallback(
@@ -271,6 +280,9 @@ export function useRoomSocket(roomCode?: string) {
     joinRoom,
     leaveRoom,
     addBot,
+    cancelGame,
+    moveToSpectator,
+    moveToPlayer,
     openDeckSetup,
     backToLobby,
     updateDeck,

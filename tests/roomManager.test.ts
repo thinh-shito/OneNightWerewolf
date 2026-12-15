@@ -117,4 +117,33 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(left.wasSpectator).toBe(true);
     expect(room.spectators).toHaveLength(0);
   });
+
+  it('allows Host to cancel an active match back to LOBBY and move AFK player to spectator and back', () => {
+    const rm = new RoomManager();
+    const { room, player: host } = rm.createRoom('Host', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'AFK_Player', 's2').player!;
+    rm.joinRoom(room.roomCode, 'P3', 's3');
+
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+
+    // Non-host cannot cancel
+    expect(rm.cancelGame(room, p2.id).ok).toBe(false);
+    // Host cancels back to LOBBY
+    expect(rm.cancelGame(room, host.id).ok).toBe(true);
+    expect(room.phase).toBe('LOBBY');
+    expect(room.game).toBeNull();
+
+    // Host moves AFK player to spectator seat
+    const moved = rm.movePlayerToSpectator(room, host.id, p2.id);
+    expect(moved.ok).toBe(true);
+    expect(room.players.some((p) => p.id === p2.id)).toBe(false);
+    expect(room.spectators.some((s) => s.id === p2.id)).toBe(true);
+
+    // Spectator returns to player seat
+    const rejoined = rm.moveSpectatorToPlayer(room, p2.id, p2.id);
+    expect(rejoined.ok).toBe(true);
+    expect(room.players.some((p) => p.id === p2.id)).toBe(true);
+    expect(room.spectators).toHaveLength(0);
+  });
 });

@@ -1,7 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Bot, Check, Copy, Crown, LogOut, QrCode, Sparkles, Users, WifiOff } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  Copy,
+  Crown,
+  Eye,
+  LogOut,
+  QrCode,
+  Sparkles,
+  UserPlus,
+  Users,
+  WifiOff,
+} from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ClientGameView } from '@/shared/types';
 
@@ -9,10 +21,19 @@ interface LobbyViewProps {
   view: ClientGameView;
   onOpenDeckSetup: () => void;
   onAddBot?: () => void;
+  onMoveToSpectator?: (targetPlayerId: string) => void;
+  onMoveToPlayer?: (targetSpectatorId: string) => void;
   onLeave: () => void;
 }
 
-export function LobbyView({ view, onOpenDeckSetup, onAddBot, onLeave }: LobbyViewProps) {
+export function LobbyView({
+  view,
+  onOpenDeckSetup,
+  onAddBot,
+  onMoveToSpectator,
+  onMoveToPlayer,
+  onLeave,
+}: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
@@ -150,6 +171,19 @@ export function LobbyView({ view, onOpenDeckSetup, onAddBot, onLeave }: LobbyVie
                     Chủ phòng
                   </span>
                 )}
+                {onMoveToSpectator &&
+                  view.players.length > 1 &&
+                  (isHost || p.id === view.myPlayerId) && (
+                    <button
+                      type="button"
+                      onClick={() => onMoveToSpectator(p.id)}
+                      title="Chuyển sang ghế Thính giả"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-950/45 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-900/60"
+                    >
+                      <Eye className="h-3 w-3" />
+                      <span className="hidden sm:inline">Ra thính giả</span>
+                    </button>
+                  )}
                 {p.isConnected ? (
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                 ) : (
@@ -164,6 +198,42 @@ export function LobbyView({ view, onOpenDeckSetup, onAddBot, onLeave }: LobbyVie
             </li>
           ))}
         </ul>
+
+        {view.spectators.length > 0 && (
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-sky-200/85">
+              <Eye className="h-3.5 w-3.5 text-sky-300" />
+              Ghế Thính giả ({view.spectators.length})
+            </h3>
+            <ul className="space-y-1.5">
+              {view.spectators.map((s) => (
+                <li
+                  key={s.id}
+                  className="flex min-h-11 items-center justify-between rounded-xl border border-sky-400/20 bg-sky-950/20 px-3 py-1.5 text-xs"
+                >
+                  <span className="font-medium text-sky-100">
+                    {s.name}
+                    {s.id === view.myPlayerId && (
+                      <span className="ml-1 text-sky-300">(Bạn)</span>
+                    )}
+                  </span>
+                  {onMoveToPlayer &&
+                    view.players.length < 10 &&
+                    (isHost || s.id === view.myPlayerId) && (
+                      <button
+                        type="button"
+                        onClick={() => onMoveToPlayer(s.id)}
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-900/60"
+                      >
+                        <UserPlus className="h-3 w-3" />
+                        Vào chơi
+                      </button>
+                    )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* Bottom Sticky Action */}

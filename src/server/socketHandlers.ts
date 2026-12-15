@@ -215,6 +215,51 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       }
     });
 
+    socket.on('room:cancel_game', (cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      clearPhaseTimer(ctx.room);
+      const res = roomManager.cancelGame(ctx.room, ctx.playerId);
+      cb?.(res);
+      if (res.ok) {
+        broadcastToast(ctx.room, 'Chủ phòng đã hủy trận đấu và đưa cả phòng về Sảnh Chờ.', 'warning');
+        broadcastRoomState(ctx.room);
+      }
+    });
+
+    socket.on('room:move_to_spectator', ({ targetPlayerId }, cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.movePlayerToSpectator(ctx.room, ctx.playerId, targetPlayerId);
+      cb?.({ ok: res.ok, errorVi: res.errorVi });
+      if (res.ok) {
+        if (res.movedName) {
+          broadcastToast(ctx.room, `${res.movedName} đã chuyển sang ghế Thính giả.`, 'info');
+        }
+        if (res.newHost) {
+          broadcastToast(
+            ctx.room,
+            `Quyền Chủ phòng đã chuyển cho ${res.newHost.name}.`,
+            'warning'
+          );
+        }
+        broadcastRoomState(ctx.room);
+      }
+    });
+
+    socket.on('room:move_to_player', ({ targetSpectatorId }, cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.moveSpectatorToPlayer(ctx.room, ctx.playerId, targetSpectatorId);
+      cb?.({ ok: res.ok, errorVi: res.errorVi });
+      if (res.ok) {
+        if (res.movedName) {
+          broadcastToast(ctx.room, `${res.movedName} đã vào lại bàn chơi.`, 'success');
+        }
+        broadcastRoomState(ctx.room);
+      }
+    });
+
     socket.on('room:open_deck_setup', (cb) => {
       const ctx = getActorRoom();
       if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });

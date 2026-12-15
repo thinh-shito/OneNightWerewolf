@@ -10,14 +10,16 @@ import { RoleCard } from './RoleCard';
 interface CurtainRevealProps {
   view: ClientGameView;
   onConfirm: () => void;
+  onCancelGame?: () => void;
 }
 
-export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
+export function CurtainReveal({ view, onConfirm, onCancelGame }: CurtainRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const y = useMotionValue(0);
   const [isOpen, setIsOpen] = useState(false);
 
   const me = view.players.find((p) => p.id === view.myPlayerId);
+  const isHost = Boolean(me?.isHost);
   const waitingPlayers = view.players.filter((p) => !p.hasConfirmedCurtain);
   const waitingText =
     waitingPlayers.length === 1
@@ -204,6 +206,15 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
         </button>
         {!me?.hasConfirmedCurtain && waitingPlayers.length > 0 && (
           <p className="text-center text-xs text-amber-200/75">{waitingText}</p>
+        )}
+        {isHost && onCancelGame && waitingPlayers.length > 0 && (
+          <button
+            type="button"
+            onClick={onCancelGame}
+            className="block w-full text-center text-xs font-semibold text-red-300/90 underline underline-offset-4 hover:text-red-200"
+          >
+            Chờ quá lâu? Hủy trận về Sảnh Chờ
+          </button>
         )}
       </div>
     </div>

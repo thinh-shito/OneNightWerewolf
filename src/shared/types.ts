@@ -242,6 +242,15 @@ export interface ClientToServerEvents {
   ) => void;
   'room:leave': (cb?: (res: ActionResponse) => void) => void;
   'room:add_bot': (cb?: (res: ActionResponse) => void) => void;
+  'room:cancel_game': (cb?: (res: ActionResponse) => void) => void;
+  'room:move_to_spectator': (
+    payload: { targetPlayerId: string },
+    cb?: (res: ActionResponse) => void
+  ) => void;
+  'room:move_to_player': (
+    payload: { targetSpectatorId: string },
+    cb?: (res: ActionResponse) => void
+  ) => void;
   'room:open_deck_setup': (cb?: (res: ActionResponse) => void) => void;
   'room:back_to_lobby': (cb?: (res: ActionResponse) => void) => void;
   'deck:update': (

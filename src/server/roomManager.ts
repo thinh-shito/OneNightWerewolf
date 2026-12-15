@@ -694,6 +694,135 @@ export class RoomManager {
     return { ok: true };
   }
 
+  cancelGame(room: ServerRoom, actorId: string): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền hủy trận đấu.' };
+    }
+    if (room.phase === 'LOBBY') {
+      return { ok: false, errorVi: 'Phòng đang ở Sảnh Chờ.' };
+    }
+    room.phase = 'LOBBY';
+    room.game = null;
+    room.endgame = null;
+    room.phaseEndsAt = null;
+    for (const p of room.players) {
+      p.isReady = false;
+      p.hasConfirmedCurtain = false;
+      p.wantsEarlyVote = false;
+    }
+    this.touch(room);
+    return { ok: true };
+  }
+
+  movePlayerToSpectator(
+    room: ServerRoom,
+    actorId: string,
+    targetPlayerId: string
+  ): { ok: boolean; errorVi?: string; movedName?: string; newHost?: ServerPlayer | null } {
+    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
+      return { ok: false, errorVi: 'Hãy hủy trận về Sảnh Chờ trước khi đổi sang ghế Thính giả.' };
+    }
+    if (actorId !== room.hostPlayerId && actorId !== targetPlayerId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có thể chuyển người khác sang ghế Thính giả.' };
+    }
+    const idx = room.players.findIndex((p) => p.id === targetPlayerId);
+    if (idx === -1) {
+      return { ok: false, errorVi: 'Không tìm thấy người chơi này.' };
+    }
+    if (room.players.length <= 1) {
+      return { ok: false, errorVi: 'Cần giữ lại ít nhất 1 người chơi trong phòng.' };
+    }
+
+    const [player] = room.players.splice(idx, 1);
+    if (player.disconnectTimer) {
+      clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = undefined;
+    }
+
+    // Bots are removed cleanly instead of moved to spectators
+    let newHost: ServerPlayer | null = null;
+    if (!player.isBot) {
+      const spectator: ServerSpectator = {
+        id: player.id,
+        name: player.name,
+        sessionToken: player.sessionToken,
+        socketId: player.socketId,
+        isConnected: player.isConnected,
+        joinedAt: player.joinedAt,
+      };
+      room.spectators.push(spectator);
+      if (spectator.socketId) {
+        this.socketIndex.set(spectator.socketId, {
+          roomCode: room.roomCode,
+          playerId: spectator.id,
+          isSpectator: true,
+        });
+      }
+    }
+
+    if (room.hostPlayerId === player.id) {
+      newHost = this.migrateHost(room);
+    }
+
+    if (room.players.length < 3 && room.phase === 'DECK_SETUP') {
+      room.phase = 'LOBBY';
+    } else if (room.players.length >= 3) {
+      const check = validateDeck(room.selectedDeck, room.players.length);
+      if (!check.valid) {
+        room.selectedDeck = getRecommendedDeck(room.players.length);
+      }
+    }
+
+    this.touch(room);
+    return { ok: true, movedName: player.name, newHost };
+  }
+
+  moveSpectatorToPlayer(
+    room: ServerRoom,
+    actorId: string,
+    targetSpectatorId: string
+  ): { ok: boolean; errorVi?: string; movedName?: string } {
+    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
+      return { ok: false, errorVi: 'Chỉ có thể vào bàn chơi khi đang ở Sảnh Chờ.' };
+    }
+    if (actorId !== room.hostPlayerId && actorId !== targetSpectatorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng hoặc chính thính giả mới có thể chuyển vào bàn.' };
+    }
+    if (room.players.length >= 10) {
+      return { ok: false, errorVi: 'Bàn chơi đã đủ tối đa 10 người.' };
+    }
+    const idx = room.spectators.findIndex((s) => s.id === targetSpectatorId);
+    if (idx === -1) {
+      return { ok: false, errorVi: 'Không tìm thấy thính giả này.' };
+    }
+
+    const [spec] = room.spectators.splice(idx, 1);
+    const player: ServerPlayer = {
+      id: spec.id,
+      name: spec.name,
+      sessionToken: spec.sessionToken,
+      socketId: spec.socketId,
+      isConnected: spec.isConnected,
+      joinedAt: spec.joinedAt,
+      isReady: false,
+      hasConfirmedCurtain: false,
+      wantsEarlyVote: false,
+    };
+    room.players.push(player);
+    if (player.socketId) {
+      this.socketIndex.set(player.socketId, {
+        roomCode: room.roomCode,
+        playerId: player.id,
+        isSpectator: false,
+      });
+    }
+    if (room.players.length >= 3) {
+      room.selectedDeck = getRecommendedDeck(room.players.length);
+    }
+    this.touch(room);
+    return { ok: true, movedName: player.name };
+  }
+
   addChatMessage(
     room: ServerRoom,
     playerId: string,

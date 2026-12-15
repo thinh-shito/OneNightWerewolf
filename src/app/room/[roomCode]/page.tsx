@@ -31,6 +31,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     joinRoom,
     leaveRoom,
     addBot,
+    cancelGame,
+    moveToSpectator,
+    moveToPlayer,
     openDeckSetup,
     backToLobby,
     updateDeck,
@@ -185,7 +188,13 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
       {/* Active Phase Router */}
       {view && (
         <div className="pt-12">
-          <RoomRosterButton view={view} onLeave={handleLeave} />
+          <RoomRosterButton
+            view={view}
+            onCancelGame={cancelGame}
+            onMoveToSpectator={moveToSpectator}
+            onMoveToPlayer={moveToPlayer}
+            onLeave={handleLeave}
+          />
           {view.phase !== 'LOBBY' && view.phase !== 'DECK_SETUP' && (
             <DeckRolesPopupButton selectedDeck={view.selectedDeck} />
           )}
@@ -202,6 +211,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
               view={view}
               onOpenDeckSetup={openDeckSetup}
               onAddBot={addBot}
+              onMoveToSpectator={moveToSpectator}
+              onMoveToPlayer={moveToPlayer}
               onLeave={handleLeave}
             />
           )}
@@ -219,10 +230,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
               view={view}
               clockOffsetMs={clockOffsetMs}
               onReady={markRulesReady}
+              onCancelGame={cancelGame}
             />
           )}
           {view.phase === 'CURTAIN_PEEK' && (
-            <CurtainReveal view={view} onConfirm={confirmCurtain} />
+            <CurtainReveal view={view} onConfirm={confirmCurtain} onCancelGame={cancelGame} />
           )}
           {view.phase === 'NIGHT' && (
             <NightBoard view={view} clockOffsetMs={clockOffsetMs} onAction={sendNightAction} />

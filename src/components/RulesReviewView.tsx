@@ -7,6 +7,7 @@ interface RulesReviewViewProps {
   view: ClientGameView;
   clockOffsetMs?: number;
   onReady: () => void;
+  onCancelGame?: () => void;
 }
 
 const GAME_STEPS = [
@@ -32,8 +33,9 @@ const GAME_STEPS = [
   },
 ];
 
-export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
+export function RulesReviewView({ view, onReady, onCancelGame }: RulesReviewViewProps) {
   const me = view.players.find((p) => p.id === view.myPlayerId);
+  const isHost = Boolean(me?.isHost);
   const waitingPlayers = view.players.filter((p) => !p.isReady);
 
   const waitingText =
@@ -149,6 +151,15 @@ export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
           )}
           {!me?.isReady && !view.isSpectator && waitingPlayers.length > 0 && (
             <p className="text-center text-xs text-amber-200/75">{waitingText}</p>
+          )}
+          {isHost && onCancelGame && waitingPlayers.length > 0 && (
+            <button
+              type="button"
+              onClick={onCancelGame}
+              className="mx-auto mt-0.5 text-xs font-semibold text-red-300/90 underline underline-offset-4 hover:text-red-200"
+            >
+              Chờ quá lâu? Hủy trận về Sảnh Chờ
+            </button>
           )}
         </div>
       </div>
