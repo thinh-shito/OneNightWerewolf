@@ -19,8 +19,9 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
   const [inspectRoleId, setInspectRoleId] = useState<string | null>(null);
 
   const me = view.players.find((p) => p.id === view.myPlayerId);
-  const earlyVoteCount = view.players.filter((p) => p.wantsEarlyVote).length;
-  const majorityNeeded = Math.floor(view.players.length / 2) + 1;
+  const humanPlayers = view.players.filter((p) => !p.isBot);
+  const earlyVoteCount = humanPlayers.filter((p) => p.wantsEarlyVote).length;
+  const totalNeeded = humanPlayers.length || view.players.length;
 
   // Group & sort cards in canonical wake order
   const deckCards = useMemo(() => {
@@ -117,7 +118,7 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
         <div className="mx-auto max-w-3xl">
           {view.isSpectator ? (
             <div className="flex min-h-12 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/40 px-4 text-center text-xs font-semibold text-sky-200">
-              Chế độ Thính giả — Đang theo dõi thảo luận ban ngày ({earlyVoteCount}/{majorityNeeded}{' '}
+              Chế độ Thính giả — Đang theo dõi thảo luận ban ngày ({earlyVoteCount}/{totalNeeded}{' '}
               sẵn sàng bỏ phiếu)
             </div>
           ) : (
@@ -132,8 +133,8 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
             >
               <Vote className="h-5 w-5" />
               {me?.wantsEarlyVote
-                ? `Đã chọn bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded} người cần thiết)`
-                : `Sẵn sàng bỏ phiếu sớm (${earlyVoteCount}/${majorityNeeded})`}
+                ? `Đã sẵn sàng bỏ phiếu (${earlyVoteCount}/${totalNeeded})`
+                : `Sẵn sàng bỏ phiếu sớm (${earlyVoteCount}/${totalNeeded})`}
             </button>
           )}
         </div>

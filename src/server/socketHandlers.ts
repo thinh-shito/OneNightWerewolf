@@ -406,10 +406,10 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
 
       const connectedHumans = ctx.room.players.filter((p) => p.isConnected && !p.isBot);
       const yesCount = connectedHumans.filter((p) => p.wantsEarlyVote).length;
-      if (connectedHumans.length > 0 && yesCount > connectedHumans.length / 2) {
+      if (connectedHumans.length > 0 && yesCount === connectedHumans.length) {
         clearPhaseTimer(ctx.room);
         roomManager.startVotingPhase(ctx.room);
-        broadcastToast(ctx.room, 'Đa số đồng ý bỏ phiếu sớm! Chuyển sang Bỏ Phiếu.', 'warning');
+        broadcastToast(ctx.room, 'Tất cả đã đồng ý! Chuyển sang giai đoạn Bỏ Phiếu.', 'warning');
         broadcastRoomState(ctx.room);
         scheduleVotingTimeout(ctx.room);
         cb?.({ ok: true });
