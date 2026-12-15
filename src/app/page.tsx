@@ -59,14 +59,14 @@ export default function HomePage() {
   };
 
   return (
-    <main className="moonlit-bg flex min-h-dvh w-full flex-col items-center justify-center px-4 py-6">
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 lg:flex-row lg:items-center lg:justify-center lg:gap-10">
+    <main className="moonlit-bg flex min-h-dvh w-full flex-col items-center justify-center px-4 py-4">
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-5 md:flex-row md:items-center md:justify-center md:gap-8 lg:gap-10">
         {/* Game Opening Cover Artwork (public/assets/Cover.png) */}
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.55 }}
-          className="relative w-[min(64vw,236px)] shrink-0 overflow-hidden rounded-3xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:w-[280px] lg:w-[340px]"
+          className="relative aspect-[3/4] w-[min(62vw,236px)] shrink-0 overflow-hidden rounded-3xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_24px_70px_rgba(0,0,0,0.85)] md:h-[min(68dvh,420px)] md:w-auto"
         >
           <img
             src={getAssetImageUrl('Cover', 900)}

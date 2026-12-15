@@ -105,11 +105,11 @@ export function CurtainReveal({ view, onConfirm, onCancelGame }: CurtainRevealPr
         Cuộn Màn Chắn Xem Vai
       </h1>
 
-      {/* Center Stage: Responsive 3:4 Card + Two-Way Swipe Purdah Curtain + Reactive Description */}
+      {/* Center Stage: Height-aware 3:4 Card (fits 100% on laptop Chrome) + Swipe/Click Purdah Curtain */}
       <div className="flex w-full flex-col items-center">
         <div
           ref={containerRef}
-          className="relative aspect-[3/4] w-[min(72vw,284px)] overflow-hidden rounded-2xl border-2 border-amber-300/55 bg-[#09090B] shadow-[0_24px_65px_rgba(0,0,0,0.9)] sm:w-[320px]"
+          className="relative aspect-[3/4] h-[min(48dvh,380px)] max-w-[82vw] overflow-hidden rounded-2xl border-2 border-amber-300/55 bg-[#09090B] shadow-[0_24px_65px_rgba(0,0,0,0.9)]"
         >
           {/* Underlying Pure Role Card (allows downward swipe anywhere when open) */}
           <motion.div
@@ -135,13 +135,14 @@ export function CurtainReveal({ view, onConfirm, onCancelGame }: CurtainRevealPr
             )}
           </motion.div>
 
-          {/* Draggable Purdah Curtain Overlay */}
+          {/* Draggable + Clickable Purdah Curtain Overlay */}
           <motion.div
             drag="y"
             dragConstraints={{ top: -430, bottom: 0 }}
             dragElastic={0.05}
             style={{ y, touchAction: 'none' }}
             onDragEnd={handleDragEnd}
+            onTap={() => (isOpen ? snapClosed() : snapOpen())}
             className="absolute inset-0 z-30 cursor-grab select-none active:cursor-grabbing"
           >
             <img

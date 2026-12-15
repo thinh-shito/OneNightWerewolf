@@ -57,7 +57,7 @@ export function LobbyView({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-5 pb-28">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 pb-28">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -76,7 +76,8 @@ export function LobbyView({
         </button>
       </div>
 
-      {/* Room Code & Share Card */}
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        {/* Room Code & Share Card */}
       <div className="gilded-panel rounded-3xl p-5">
         <div className="flex flex-col items-center text-center">
           <span className="text-xs font-medium text-amber-200/70">Mã phòng mời bạn bè</span>
@@ -235,10 +236,11 @@ export function LobbyView({
           </div>
         )}
       </div>
+      </div>
 
       {/* Bottom Sticky Action */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
-        <div className="mx-auto max-w-lg">
+        <div className="mx-auto max-w-3xl">
           {isHost ? (
             <button
               type="button"

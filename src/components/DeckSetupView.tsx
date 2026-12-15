@@ -117,7 +117,7 @@ export function DeckSetupView({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-4 pb-36">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 pb-36">
       {/* Compact Centered Header */}
       <div className="text-center">
         <div className="flex items-center justify-between gap-2">
@@ -206,8 +206,8 @@ export function DeckSetupView({
         </div>
       )}
 
-      {/* Compact Netgames-Style Stacked Role Toggle Rows */}
-      <div className="flex flex-col gap-2">
+      {/* Compact Netgames-Style Role Toggle Rows (1 col mobile, 2 cols desktop Chrome) */}
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-2.5">
         {ROLES_REGISTRY.map((role) => {
           const count = countMap[role.id] ?? 0;
           const slots = Array.from({ length: role.maxCopies }, (_, i) => i);
@@ -256,7 +256,7 @@ export function DeckSetupView({
 
       {/* Sticky Bottom Validation & Start CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/25 bg-[#09090B]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
-        <div className="mx-auto flex max-w-md flex-col gap-2">
+        <div className="mx-auto flex max-w-3xl flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5">
               <span
