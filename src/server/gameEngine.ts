@@ -338,8 +338,8 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         stepId,
         stepLabelVi: labelVi,
         messageVi: dreamNames
-          ? `Bầy Sói (${names}) thức dậy và thấy Sói Mộng Mơ: ${dreamNames}.`
-          : `Bầy Sói (${names}) thức dậy nhận diện nhau.`,
+          ? `${names} nhận diện nhau · thấy ${dreamNames}.`
+          : `${names} thức dậy nhận diện nhau.`,
       });
     }
     return;
@@ -399,10 +399,10 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         actorId,
         messageVi:
           wolves.length > 0
-            ? `${getPlayerName(state, actorId)} (Tay Sai) thấy bầy Sói: ${wolves
+            ? `${getPlayerName(state, actorId)} thấy bầy Sói: ${wolves
                 .map((h) => getPlayerName(state, h.playerId))
                 .join(', ')}.`
-            : `${getPlayerName(state, actorId)} (Tay Sai) không thấy Ma Sói nào trên bàn.`,
+            : `${getPlayerName(state, actorId)} không thấy Ma Sói nào trên bàn.`,
       });
     }
     return;
@@ -435,8 +435,8 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         stepLabelVi: labelVi,
         messageVi:
           actors.length > 1
-            ? `Các Thợ Xây (${actors.map((id) => getPlayerName(state, id)).join(', ')}) thức dậy nhận diện nhau.`
-            : `${getPlayerName(state, actors[0])} (Thợ Xây) thức dậy một mình.`,
+            ? `${actors.map((id) => getPlayerName(state, id)).join(' ↔ ')} nhận diện nhau.`
+            : `${getPlayerName(state, actors[0])} thức dậy một mình.`,
       });
     }
     return;
@@ -466,7 +466,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         stepId,
         stepLabelVi: labelVi,
         actorId,
-        messageVi: `${getPlayerName(state, actorId)} thấy hào quang 👍 từ: ${
+        messageVi: `${getPlayerName(state, actorId)} thấy 👍 từ: ${
           thumbs.length > 0 ? thumbs.map((h) => getPlayerName(state, h.playerId)).join(', ') : 'không ai'
         }.`,
       });
@@ -489,7 +489,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         stepId,
         stepLabelVi: labelVi,
         actorId,
-        messageVi: `${getPlayerName(state, actorId)} kiểm tra lại bài và thấy mình đang giữ lá ${cardDef.nameVi}.`,
+        messageVi: `${getPlayerName(state, actorId)} xem lại bài → ${cardDef.nameVi}.`,
       });
     }
     return;
@@ -544,10 +544,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Kẻ Nhân Bản) xem bài của ${getPlayerName(
-        state,
-        payload.targetPlayerId
-      )} và sao chép vai ${copiedDef.nameVi}.`,
+      messageVi: `${actorName} sao chép ${getPlayerName(state, payload.targetPlayerId)} → ${copiedDef.nameVi}.`,
     });
 
     // If copied Minion, immediately show wolves and complete
@@ -648,9 +645,9 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Sói cô độc) xem lá giữa bàn #${payload.centerIndex + 1} (${
+      messageVi: `${actorName} (Sói cô độc) soi giữa bàn #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
-      }).`,
+      }.`,
     });
     return { ok: true, result: res };
   }
@@ -690,7 +687,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Sói Đầu Đàn) tráo bài của ${targetName} với lá Sói Trung Tâm.`,
+      messageVi: `${actorName} tráo Sói Trung Tâm ↔ ${targetName}.`,
     });
     return { ok: true, result: res };
   }
@@ -720,7 +717,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Sói Huyền Bí) xem bài của ${targetName} (${getRoleById(seenRole).nameVi}).`,
+      messageVi: `${actorName} soi ${targetName} → ${getRoleById(seenRole).nameVi}.`,
     });
     return { ok: true, result: res };
   }
@@ -748,7 +745,7 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} (Tiên Tri) soi bài của ${targetName} (${getRoleById(seenRole).nameVi}).`,
+        messageVi: `${actorName} soi ${targetName} → ${getRoleById(seenRole).nameVi}.`,
       });
       return { ok: true, result: res };
     }
@@ -780,9 +777,9 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} (Tiên Tri) xem 2 lá giữa bàn #${i1 + 1} (${
-          getRoleById(r1).nameVi
-        }) và #${i2 + 1} (${getRoleById(r2).nameVi}).`,
+        messageVi: `${actorName} soi giữa bàn #${i1 + 1} (${getRoleById(r1).nameVi}) & #${i2 + 1} (${
+          getRoleById(r2).nameVi
+        }).`,
       });
       return { ok: true, result: res };
     }
@@ -814,9 +811,9 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Tiên Tri Tập Sự) xem lá giữa bàn #${payload.centerIndex + 1} (${
+      messageVi: `${actorName} soi giữa bàn #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
-      }).`,
+      }.`,
     });
     return { ok: true, result: res };
   }
@@ -852,9 +849,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Đạo Tặc) tráo bài với ${targetName} và nhận được lá ${
-        getRoleById(stolen).nameVi
-      }.`,
+      messageVi: `${actorName} cướp bài ${targetName} → nhận ${getRoleById(stolen).nameVi}.`,
     });
     return { ok: true, result: res };
   }
@@ -878,7 +873,7 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} (Phù Thủy) bỏ qua không sử dụng kỹ năng.`,
+        messageVi: `${actorName} bỏ qua không dùng kỹ năng.`,
       });
       return { ok: true, result: res };
     }
@@ -941,9 +936,9 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} (Phù Thủy) xem lá giữa bàn #${centerIndex + 1} (${
+        messageVi: `${actorName} lấy giữa bàn #${centerIndex + 1} (${
           getRoleById(centerRole).nameVi
-        }) và tráo vào tay ${targetName}.`,
+        }) → trao cho ${targetName}.`,
       });
       return { ok: true, result: res };
     }
@@ -986,7 +981,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Kẻ Phá Rối) tráo bài giữa ${n1} và ${n2}.`,
+      messageVi: `${actorName} tráo bài ${n1} ↔ ${n2}.`,
     });
     return { ok: true, result: res };
   }
@@ -1018,7 +1013,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Bợm Nhậu) đổi bài với lá giữa bàn #${payload.centerIndex + 1}.`,
+      messageVi: `${actorName} đổi bài ↔ giữa bàn #${payload.centerIndex + 1}.`,
     });
     return { ok: true, result: res };
   }

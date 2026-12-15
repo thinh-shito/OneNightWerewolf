@@ -13,7 +13,7 @@ import {
   Skull,
   Trophy,
 } from 'lucide-react';
-import { getRoleById } from '@/shared/roles.registry';
+import { NIGHT_STEP_LABELS_VI, NIGHT_STEP_ORDER, getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
 import { RoleCard } from './RoleCard';
 import { RoleDetailModal } from './RoleDetailModal';
@@ -177,7 +177,7 @@ export function EndgameSummary({ view, onPlayAgain }: EndgameSummaryProps) {
           </div>
         </div>
 
-        {/* Chronological Night Log */}
+        {/* Chronological Night Log (Vertical Card Timeline in Wake Order) */}
         <div className="gilded-panel rounded-3xl p-4">
           <button
             type="button"
@@ -192,23 +192,46 @@ export function EndgameSummary({ view, onPlayAgain }: EndgameSummaryProps) {
           </button>
 
           {showLog && (
-            <ol className="mt-3 space-y-2 border-t border-white/10 pt-3">
+            <ol className="relative mt-3 space-y-3 border-t border-white/10 pt-4">
               {endgame.nightLog.length === 0 ? (
                 <li className="text-xs text-amber-100/60">
                   Không có hành động đặc biệt nào diễn ra trong đêm.
                 </li>
               ) : (
-                endgame.nightLog.map((entry, idx) => (
-                  <li
-                    key={`${entry.stepId}-${idx}`}
-                    className="rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs leading-relaxed text-amber-50/90"
-                  >
-                    <span className="mr-1.5 font-semibold text-amber-300">
-                      [{entry.stepLabelVi}]
-                    </span>
-                    {entry.messageVi}
-                  </li>
-                ))
+                [...endgame.nightLog]
+                  .sort(
+                    (a, b) =>
+                      NIGHT_STEP_ORDER.indexOf(a.stepId) - NIGHT_STEP_ORDER.indexOf(b.stepId)
+                  )
+                  .map((entry, idx, arr) => {
+                    const roleId = NIGHT_STEP_LABELS_VI[entry.stepId]?.roleId ?? 'Werewolf';
+                    const isLast = idx === arr.length - 1;
+                    return (
+                      <li key={`${entry.stepId}-${idx}`} className="relative flex items-center gap-3">
+                        {/* Vertical connector line */}
+                        {!isLast && (
+                          <span className="pointer-events-none absolute top-14 left-10 h-[calc(100%-24px)] w-px bg-gradient-to-b from-amber-400/50 to-amber-400/10" />
+                        )}
+
+                        <div className="relative z-10 shrink-0">
+                          <RoleCard
+                            roleId={roleId}
+                            size="xs"
+                            onClick={() => setInspectRoleId(roleId)}
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-black/40 px-3.5 py-2.5">
+                          <p className="font-display text-base font-bold text-amber-200">
+                            {entry.stepLabelVi}
+                          </p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-amber-50/90">
+                            {entry.messageVi}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })
               )}
             </ol>
           )}

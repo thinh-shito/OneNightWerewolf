@@ -224,22 +224,22 @@ export default function PreviewPage() {
           {
             stepId: '2',
             stepLabelVi: 'Bầy Ma Sói',
-            messageVi: 'Gia Huy (Sói cô độc) xem lá giữa bàn #1 (Bợm Nhậu).',
+            messageVi: 'Gia Huy (Sói cô độc) soi giữa bàn #1 → Bợm Nhậu.',
           },
           {
             stepId: '5',
             stepLabelVi: 'Tiên Tri',
-            messageVi: 'Quốc Bảo (Tiên Tri) soi bài của Gia Huy (Ma Sói).',
+            messageVi: 'Quốc Bảo soi Gia Huy → Ma Sói.',
           },
           {
             stepId: '6',
             stepLabelVi: 'Đạo Tặc',
-            messageVi: 'Minh Anh (Đạo Tặc) tráo bài với Quốc Bảo và nhận được lá Tiên Tri.',
+            messageVi: 'Minh Anh cướp bài Quốc Bảo → nhận Tiên Tri.',
           },
           {
             stepId: '7',
             stepLabelVi: 'Kẻ Phá Rối',
-            messageVi: 'Khánh Linh (Kẻ Phá Rối) tráo bài giữa Quốc Bảo và Gia Huy.',
+            messageVi: 'Khánh Linh tráo bài Quốc Bảo ↔ Gia Huy.',
           },
         ],
       },
