@@ -107,6 +107,7 @@ export interface ChatMessage {
 export type NightActionPayload =
   | { type: 'doppelganger_copy'; targetPlayerId: string }
   | { type: 'lone_wolf_peek'; centerIndex: number }
+  | { type: 'lone_wolf_skip' }
   | { type: 'alpha_swap'; targetPlayerId: string }
   | { type: 'mystic_peek'; targetPlayerId: string }
   | { type: 'seer_peek_player'; targetPlayerId: string }

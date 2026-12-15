@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type EngineGameState,
+  acknowledgeNightStep,
   applyNightAction,
   buildNightSchedule,
   prepareNightStep,
@@ -239,5 +240,106 @@ describe('gameEngine - Night Phase', () => {
       ['Robber', 'Troublemaker', 'Insomniac']
     );
     expect(state.schedule.map((s) => s.stepId)).toEqual(['2', '5']);
+  });
+
+  it('allows EVERY waking role (including Lone Wolf skip) to complete and acknowledge night:done without waiting for timeout', () => {
+    // 1. Lone Wolf optional skip
+    const loneState = createCustomState(
+      { p1: 'Werewolf', p2: 'Villager', p3: 'Hunter' },
+      ['Seer', 'Robber', 'Drunk']
+    );
+    goToStep(loneState, '2');
+    expect(applyNightAction(loneState, 'p1', { type: 'lone_wolf_skip' }).ok).toBe(true);
+    expect(acknowledgeNightStep(loneState, 'p1').ok).toBe(true);
+
+    // 2. All 15 waking roles in one comprehensive sweep
+    const full = createCustomState(
+      {
+        d: 'Doppelgänger',
+        aw: 'AlphaWerewolf',
+        mw: 'MysticWolf',
+        mi: 'Minion',
+        m1: 'Mason',
+        m2: 'Mason',
+        se: 'Seer',
+        as: 'ApprenticeSeer',
+        rb: 'Robber',
+        wi: 'Witch',
+        tm: 'Troublemaker',
+        au: 'AuraSeer',
+        dr: 'Drunk',
+        in: 'Insomniac',
+      },
+      ['Villager', 'Hunter', 'Tanner'],
+      true
+    );
+
+    // #1 Doppelgänger copies Villager (passive) -> done
+    goToStep(full, '1');
+    expect(applyNightAction(full, 'd', { type: 'doppelganger_copy', targetPlayerId: 'm1' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'd').ok).toBe(true);
+
+    // #2 Wolves (aw, mw) -> already completed on prepare -> both done
+    goToStep(full, '2');
+    expect(acknowledgeNightStep(full, 'aw').ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'mw').ok).toBe(true);
+
+    // #2-B AlphaWerewolf
+    goToStep(full, '2-B');
+    expect(applyNightAction(full, 'aw', { type: 'alpha_swap', targetPlayerId: 'm1' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'aw').ok).toBe(true);
+
+    // #2-C MysticWolf
+    goToStep(full, '2-C');
+    expect(applyNightAction(full, 'mw', { type: 'mystic_peek', targetPlayerId: 'se' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'mw').ok).toBe(true);
+
+    // #3 Minion
+    goToStep(full, '3');
+    expect(acknowledgeNightStep(full, 'mi').ok).toBe(true);
+
+    // #4 Mason (+ Doppel-Mason)
+    goToStep(full, '4');
+    expect(acknowledgeNightStep(full, 'm1').ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'm2').ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'd').ok).toBe(true);
+
+    // #5 Seer
+    goToStep(full, '5');
+    expect(applyNightAction(full, 'se', { type: 'seer_peek_player', targetPlayerId: 'rb' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'se').ok).toBe(true);
+
+    // #5-B ApprenticeSeer
+    goToStep(full, '5-B');
+    expect(applyNightAction(full, 'as', { type: 'apprentice_seer_peek', centerIndex: 0 }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'as').ok).toBe(true);
+
+    // #6 Robber
+    goToStep(full, '6');
+    expect(applyNightAction(full, 'rb', { type: 'robber_swap', targetPlayerId: 'dr' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'rb').ok).toBe(true);
+
+    // #6-B Witch
+    goToStep(full, '6-B');
+    expect(applyNightAction(full, 'wi', { type: 'witch_skip' }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'wi').ok).toBe(true);
+
+    // #7 Troublemaker
+    goToStep(full, '7');
+    expect(applyNightAction(full, 'tm', { type: 'troublemaker_swap', targetPlayerIds: ['m1', 'm2'] }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'tm').ok).toBe(true);
+
+    // #7-C AuraSeer
+    goToStep(full, '7-C');
+    expect(acknowledgeNightStep(full, 'au').ok).toBe(true);
+
+    // #8 Drunk
+    goToStep(full, '8');
+    expect(applyNightAction(full, 'dr', { type: 'drunk_swap', centerIndex: 1 }).ok).toBe(true);
+    expect(acknowledgeNightStep(full, 'dr').ok).toBe(true);
+
+    // #9 Insomniac
+    goToStep(full, '9');
+    expect(acknowledgeNightStep(full, 'in').ok).toBe(true);
   });
 });

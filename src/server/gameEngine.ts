@@ -680,13 +680,33 @@ export function applyNightAction(
     return { ok: true, result: res };
   }
 
-  // 2. Lone Wolf center peek
+  // 2. Lone Wolf center peek (or optional skip)
   if (expectedAction === 'werewolf_pack') {
+    if (!existing?.isLoneWolf) {
+      return { ok: false, errorVi: 'Chỉ Sói cô độc mới được thao tác ở bước này.' };
+    }
+    if (payload.type === 'lone_wolf_skip') {
+      const res: NightPersonalResult = {
+        ...existing,
+        summaryVi: 'Bạn đã chọn bỏ qua và không xem bài giữa bàn.',
+        completed: true,
+      };
+      state.stepResults[key] = res;
+      state.nightLog.push({
+        stepId,
+        stepLabelVi: labelVi,
+        actorId: playerId,
+        messageVi: `${actorName} (Sói cô độc) bỏ qua không xem bài giữa bàn.`,
+        tokens: [
+          { kind: 'card', roleId: state.initialRoles[playerId] ?? 'Werewolf' },
+          { kind: 'player', name: actorName },
+          { kind: 'text', text: 'dậy 1 mình & bỏ qua' },
+        ],
+      });
+      return { ok: true, result: res };
+    }
     if (payload.type !== 'lone_wolf_peek') {
       return { ok: false, errorVi: 'Hành động không hợp lệ cho Sói cô độc.' };
-    }
-    if (!existing?.isLoneWolf) {
-      return { ok: false, errorVi: 'Chỉ Sói cô độc mới được xem bài giữa bàn.' };
     }
     if (payload.centerIndex < 0 || payload.centerIndex > 2) {
       return { ok: false, errorVi: 'Chỉ được chọn 1 trong 3 lá giữa bàn.' };

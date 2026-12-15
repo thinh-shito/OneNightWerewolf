@@ -202,7 +202,7 @@ export function NightBoard({ view, clockOffsetMs, onAction, onDone }: NightBoard
       );
     }
 
-    // 2. Lone Wolf center peek
+    // 2. Lone Wolf center peek (or optional skip)
     if (myActionType === 'werewolf_pack' && myResult?.isLoneWolf) {
       return (
         <div className="mt-4 space-y-3 text-center">
@@ -219,10 +219,34 @@ export function NightBoard({ view, clockOffsetMs, onAction, onDone }: NightBoard
               />
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCenterIndices([]);
+              setSelectedSkip((v) => !v);
+            }}
+            className={`flex min-h-11 w-full items-center justify-center rounded-xl border-2 text-xs font-semibold transition ${
+              selectedSkip
+                ? 'border-amber-400 bg-amber-500/20 text-amber-100'
+                : 'border-white/15 bg-white/5 text-amber-100/80 hover:bg-white/10'
+            }`}
+          >
+            Bỏ qua (không xem bài giữa bàn)
+          </button>
           {renderConfirmButton(
-            pickedCenter !== null ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
-            pickedCenter === null,
-            () => pickedCenter !== null && onAction({ type: 'lone_wolf_peek', centerIndex: pickedCenter })
+            selectedSkip
+              ? 'Xác nhận bỏ qua'
+              : pickedCenter !== null
+              ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}`
+              : 'Chọn 1 lá giữa bàn hoặc Bỏ qua',
+            !selectedSkip && pickedCenter === null,
+            () => {
+              if (selectedSkip) {
+                onAction({ type: 'lone_wolf_skip' });
+              } else if (pickedCenter !== null) {
+                onAction({ type: 'lone_wolf_peek', centerIndex: pickedCenter });
+              }
+            }
           )}
         </div>
       );
