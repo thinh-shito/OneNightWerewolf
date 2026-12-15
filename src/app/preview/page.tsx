@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Eye } from 'lucide-react';
 import { CurtainReveal } from '@/components/CurtainReveal';
 import { DayTable } from '@/components/DayTable';
+import { DeckRolesPopupButton } from '@/components/DeckRolesPopupButton';
 import { DeckSetupView } from '@/components/DeckSetupView';
 import { EndgameSummary } from '@/components/EndgameSummary';
 import { LobbyView } from '@/components/LobbyView';
@@ -326,6 +327,7 @@ export default function PreviewPage() {
   return (
     <div className="moonlit-bg min-h-dvh w-full">
       <RoomRosterButton view={baseView} onLeave={() => setTab('CARDS')} />
+      <DeckRolesPopupButton selectedDeck={baseView.selectedDeck} />
 
       {/* Sticky Preview Switcher Bar */}
       <header className="sticky top-0 z-30 border-b border-amber-300/25 bg-[#09090B]/95 px-3 py-2.5 pl-28 backdrop-blur-md">

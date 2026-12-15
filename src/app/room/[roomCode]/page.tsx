@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Eye, Loader2, WifiOff } from 'lucide-react';
 import { CurtainReveal } from '@/components/CurtainReveal';
 import { DayTable } from '@/components/DayTable';
+import { DeckRolesPopupButton } from '@/components/DeckRolesPopupButton';
 import { DeckSetupView } from '@/components/DeckSetupView';
 import { EndgameSummary } from '@/components/EndgameSummary';
 import { LobbyView } from '@/components/LobbyView';
@@ -185,6 +186,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
       {view && (
         <div className="pt-12">
           <RoomRosterButton view={view} onLeave={handleLeave} />
+          {view.phase !== 'LOBBY' && view.phase !== 'DECK_SETUP' && (
+            <DeckRolesPopupButton selectedDeck={view.selectedDeck} />
+          )}
 
           {view.isSpectator && (
             <div className="fixed top-3 right-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-sky-950/85 px-3 py-1.5 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
