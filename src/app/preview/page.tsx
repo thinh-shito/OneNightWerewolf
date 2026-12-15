@@ -327,7 +327,9 @@ export default function PreviewPage() {
   return (
     <div className="moonlit-bg min-h-dvh w-full">
       <RoomRosterButton view={baseView} onLeave={() => setTab('CARDS')} />
-      <DeckRolesPopupButton selectedDeck={baseView.selectedDeck} />
+      {tab !== 'CARDS' && tab !== 'LOBBY' && tab !== 'DECK_SETUP' && (
+        <DeckRolesPopupButton selectedDeck={baseView.selectedDeck} />
+      )}
 
       {/* Sticky Preview Switcher Bar */}
       <header className="sticky top-0 z-30 border-b border-amber-300/25 bg-[#09090B]/95 px-3 py-2.5 pl-28 backdrop-blur-md">
