@@ -340,6 +340,14 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         messageVi: dreamNames
           ? `${names} nhận diện nhau · thấy ${dreamNames}.`
           : `${names} thức dậy nhận diện nhau.`,
+        tokens: [
+          { kind: 'card', roleId: 'Werewolf' },
+          { kind: 'player', name: names },
+          {
+            kind: 'text',
+            text: dreamNames ? `nhận diện nhau · thấy ${dreamNames}` : 'nhận diện nhau',
+          },
+        ],
       });
     }
     return;
@@ -403,6 +411,17 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
                 .map((h) => getPlayerName(state, h.playerId))
                 .join(', ')}.`
             : `${getPlayerName(state, actorId)} không thấy Ma Sói nào trên bàn.`,
+        tokens: [
+          { kind: 'card', roleId: 'Minion' },
+          { kind: 'player', name: getPlayerName(state, actorId) },
+          {
+            kind: 'text',
+            text:
+              wolves.length > 0
+                ? `thấy Sói: ${wolves.map((h) => getPlayerName(state, h.playerId)).join(', ')}`
+                : 'không thấy Sói nào',
+          },
+        ],
       });
     }
     return;
@@ -437,6 +456,14 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
           actors.length > 1
             ? `${actors.map((id) => getPlayerName(state, id)).join(' ↔ ')} nhận diện nhau.`
             : `${getPlayerName(state, actors[0])} thức dậy một mình.`,
+        tokens: [
+          { kind: 'card', roleId: 'Mason' },
+          {
+            kind: 'player',
+            name: actors.map((id) => getPlayerName(state, id)).join(' · '),
+          },
+          { kind: 'text', text: actors.length > 1 ? 'nhận diện nhau' : 'dậy một mình' },
+        ],
       });
     }
     return;
@@ -469,6 +496,17 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         messageVi: `${getPlayerName(state, actorId)} thấy 👍 từ: ${
           thumbs.length > 0 ? thumbs.map((h) => getPlayerName(state, h.playerId)).join(', ') : 'không ai'
         }.`,
+        tokens: [
+          { kind: 'card', roleId: stepId === '7-C2' ? 'Doppelgänger' : 'AuraSeer' },
+          { kind: 'player', name: getPlayerName(state, actorId) },
+          {
+            kind: 'text',
+            text:
+              thumbs.length > 0
+                ? `thấy 👍 ${thumbs.map((h) => getPlayerName(state, h.playerId)).join(', ')}`
+                : 'không thấy 👍',
+          },
+        ],
       });
     }
     return;
@@ -490,6 +528,12 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         stepLabelVi: labelVi,
         actorId,
         messageVi: `${getPlayerName(state, actorId)} xem lại bài → ${cardDef.nameVi}.`,
+        tokens: [
+          { kind: 'card', roleId: stepId === '9a' ? 'Doppelgänger' : 'Insomniac' },
+          { kind: 'player', name: getPlayerName(state, actorId) },
+          { kind: 'text', text: 'xem lại thấy' },
+          { kind: 'card', roleId: currentCard },
+        ],
       });
     }
     return;
@@ -545,6 +589,13 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} sao chép ${getPlayerName(state, payload.targetPlayerId)} → ${copiedDef.nameVi}.`,
+      tokens: [
+        { kind: 'card', roleId: 'Doppelgänger' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'sao chép' },
+        { kind: 'card', roleId: copiedRoleId },
+        { kind: 'player', name: getPlayerName(state, payload.targetPlayerId) },
+      ],
     });
 
     // If copied Minion, immediately show wolves and complete
@@ -648,6 +699,12 @@ export function applyNightAction(
       messageVi: `${actorName} (Sói cô độc) soi giữa bàn #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
       }.`,
+      tokens: [
+        { kind: 'card', roleId: state.initialRoles[playerId] ?? 'Werewolf' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'dậy 1 mình & soi' },
+        { kind: 'center_slots', revealed: { [payload.centerIndex]: roleId }, totalSlots: 3 },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -688,6 +745,14 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} tráo Sói Trung Tâm ↔ ${targetName}.`,
+      tokens: [
+        { kind: 'card', roleId: 'AlphaWerewolf' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'tráo' },
+        { kind: 'card', roleId: centerWolfCard },
+        { kind: 'text', text: '↔' },
+        { kind: 'player', name: targetName },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -718,6 +783,13 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} soi ${targetName} → ${getRoleById(seenRole).nameVi}.`,
+      tokens: [
+        { kind: 'card', roleId: 'MysticWolf' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'soi' },
+        { kind: 'card', roleId: seenRole },
+        { kind: 'player', name: targetName },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -746,6 +818,13 @@ export function applyNightAction(
         stepLabelVi: labelVi,
         actorId: playerId,
         messageVi: `${actorName} soi ${targetName} → ${getRoleById(seenRole).nameVi}.`,
+        tokens: [
+          { kind: 'card', roleId: 'Seer' },
+          { kind: 'player', name: actorName },
+          { kind: 'text', text: 'soi' },
+          { kind: 'card', roleId: seenRole },
+          { kind: 'player', name: targetName },
+        ],
       });
       return { ok: true, result: res };
     }
@@ -780,6 +859,12 @@ export function applyNightAction(
         messageVi: `${actorName} soi giữa bàn #${i1 + 1} (${getRoleById(r1).nameVi}) & #${i2 + 1} (${
           getRoleById(r2).nameVi
         }).`,
+        tokens: [
+          { kind: 'card', roleId: 'Seer' },
+          { kind: 'player', name: actorName },
+          { kind: 'text', text: 'soi' },
+          { kind: 'center_slots', revealed: { [i1]: r1, [i2]: r2 }, totalSlots: 3 },
+        ],
       });
       return { ok: true, result: res };
     }
@@ -814,6 +899,12 @@ export function applyNightAction(
       messageVi: `${actorName} soi giữa bàn #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
       }.`,
+      tokens: [
+        { kind: 'card', roleId: 'ApprenticeSeer' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'soi' },
+        { kind: 'center_slots', revealed: { [payload.centerIndex]: roleId }, totalSlots: 3 },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -850,6 +941,13 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} cướp bài ${targetName} → nhận ${getRoleById(stolen).nameVi}.`,
+      tokens: [
+        { kind: 'card', roleId: 'Robber' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'cướp' },
+        { kind: 'card', roleId: stolen },
+        { kind: 'player', name: targetName },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -874,6 +972,11 @@ export function applyNightAction(
         stepLabelVi: labelVi,
         actorId: playerId,
         messageVi: `${actorName} bỏ qua không dùng kỹ năng.`,
+        tokens: [
+          { kind: 'card', roleId: 'Witch' },
+          { kind: 'player', name: actorName },
+          { kind: 'text', text: 'bỏ qua' },
+        ],
       });
       return { ok: true, result: res };
     }
@@ -939,6 +1042,14 @@ export function applyNightAction(
         messageVi: `${actorName} lấy giữa bàn #${centerIndex + 1} (${
           getRoleById(centerRole).nameVi
         }) → trao cho ${targetName}.`,
+        tokens: [
+          { kind: 'card', roleId: 'Witch' },
+          { kind: 'player', name: actorName },
+          { kind: 'text', text: 'lấy' },
+          { kind: 'center_slots', revealed: { [centerIndex]: centerRole }, totalSlots: 3 },
+          { kind: 'text', text: '→' },
+          { kind: 'player', name: targetName },
+        ],
       });
       return { ok: true, result: res };
     }
@@ -982,6 +1093,14 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} tráo bài ${n1} ↔ ${n2}.`,
+      tokens: [
+        { kind: 'card', roleId: 'Troublemaker' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'tráo' },
+        { kind: 'player', name: n1 },
+        { kind: 'text', text: '↔' },
+        { kind: 'player', name: n2 },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -1014,6 +1133,12 @@ export function applyNightAction(
       stepLabelVi: labelVi,
       actorId: playerId,
       messageVi: `${actorName} đổi bài ↔ giữa bàn #${payload.centerIndex + 1}.`,
+      tokens: [
+        { kind: 'card', roleId: 'Drunk' },
+        { kind: 'player', name: actorName },
+        { kind: 'text', text: 'đổi' },
+        { kind: 'center_slots', revealed: { [payload.centerIndex]: centerCard }, totalSlots: 3 },
+      ],
     });
     return { ok: true, result: res };
   }
@@ -1222,7 +1347,7 @@ export function resolveVotesAndWinners(state: EngineGameState): EndgameResult {
   } else if (villageWon) {
     summaryVi =
       playersWithWolf.length === 0 && deadIds.size === 0
-        ? 'Phe Dân Làng CHIẾN THẮNG! (Không có Ma Sói nào và không ai bị treo cổ)'
+        ? 'Phe Dân Làng CHIẾN THẮNG! (Không có Ma Sói nào và không ai bị loại)'
         : 'Phe Dân Làng CHIẾN THẮNG!';
   } else if (werewolfWon) {
     summaryVi =

@@ -145,11 +145,18 @@ export interface NightScheduleItem {
   labelVi: string;
 }
 
+export type NightLogToken =
+  | { kind: 'text'; text: string }
+  | { kind: 'player'; name: string }
+  | { kind: 'card'; roleId: string }
+  | { kind: 'center_slots'; revealed: Record<number, string>; totalSlots?: number };
+
 export interface NightLogEntry {
   stepId: NightStepId;
   stepLabelVi: string;
   messageVi: string;
   actorId?: string;
+  tokens?: NightLogToken[];
 }
 
 export interface EndgamePlayerReveal {

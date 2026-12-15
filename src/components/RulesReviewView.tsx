@@ -43,7 +43,7 @@ const GAME_STEPS = [
   {
     icon: Vote,
     title: '4. Chỉ tay bỏ phiếu đồng loạt',
-    desc: 'Người nhiều phiếu nhất (≥ 2 phiếu) bị treo cổ. Hòa phiếu ≥ 2 thì chết cả. Nếu ai cũng chỉ 1 phiếu → không ai chết!',
+    desc: 'Người nhiều phiếu nhất (≥ 2 phiếu) bị loại. Hòa phiếu ≥ 2 thì cùng bị loại. Nếu ai cũng chỉ 1 phiếu → không ai bị loại!',
   },
 ];
 
@@ -129,24 +129,24 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
         <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/35 p-3.5">
           <h2 className="font-display text-lg font-bold text-emerald-200">Phe Dân Làng</h2>
           <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
-            Thắng khi treo cổ ít nhất 1 Ma Sói — hoặc khi không có Ma Sói nào trên bàn và không ai
-            chết.
+            Thắng khi loại được ít nhất 1 Ma Sói — hoặc khi không có Ma Sói nào trên bàn và không ai
+            bị loại.
           </p>
         </div>
 
         <div className="rounded-2xl border border-red-400/30 bg-red-950/35 p-3.5">
           <h2 className="font-display text-lg font-bold text-red-200">Phe Ma Sói</h2>
           <p className="mt-1 text-xs leading-relaxed text-red-100/80">
-            Sói &amp; Tay Sai thắng khi có ít nhất 1 Sói trên bàn, không Sói nào chết và Kẻ Chán Đời
-            không chết.
+            Sói &amp; Tay Sai thắng khi có ít nhất 1 Sói trên bàn, không Sói nào bị loại và Kẻ Chán
+            Đời không bị loại.
           </p>
         </div>
 
         <div className="rounded-2xl border border-amber-400/30 bg-amber-950/35 p-3.5">
           <h2 className="font-display text-lg font-bold text-amber-200">Kẻ Chán Đời</h2>
           <p className="mt-1 text-xs leading-relaxed text-amber-100/80">
-            Phe thứ 3 độc lập. Chỉ thắng khi chính bản thân bị treo cổ (đồng thắng với Dân Làng nếu
-            chết cùng Sói).
+            Phe thứ 3 độc lập. Chỉ thắng khi chính bản thân bị loại (đồng thắng với Dân Làng nếu bị
+            loại cùng Sói).
           </p>
         </div>
       </div>

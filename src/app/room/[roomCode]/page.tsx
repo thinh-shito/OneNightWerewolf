@@ -234,7 +234,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
             <VoteScreen view={view} clockOffsetMs={clockOffsetMs} onCastVote={castVote} />
           )}
           {view.phase === 'ENDGAME' && (
-            <EndgameSummary view={view} onPlayAgain={playAgain} />
+            <EndgameSummary view={view} onPlayAgain={playAgain} onLeave={handleLeave} />
           )}
         </div>
       )}

@@ -225,21 +225,48 @@ export default function PreviewPage() {
             stepId: '2',
             stepLabelVi: 'Bầy Ma Sói',
             messageVi: 'Gia Huy (Sói cô độc) soi giữa bàn #1 → Bợm Nhậu.',
+            tokens: [
+              { kind: 'card', roleId: 'Werewolf' },
+              { kind: 'player', name: 'Gia Huy' },
+              { kind: 'text', text: 'dậy 1 mình & soi' },
+              { kind: 'center_slots', revealed: { 1: 'Werewolf' }, totalSlots: 3 },
+            ],
           },
           {
             stepId: '5',
             stepLabelVi: 'Tiên Tri',
-            messageVi: 'Quốc Bảo soi Gia Huy → Ma Sói.',
+            messageVi: 'Quốc Bảo soi 2 lá giữa bàn.',
+            tokens: [
+              { kind: 'card', roleId: 'Seer' },
+              { kind: 'player', name: 'Quốc Bảo' },
+              { kind: 'text', text: 'soi' },
+              { kind: 'center_slots', revealed: { 0: 'Drunk', 1: 'MysticWolf' }, totalSlots: 3 },
+            ],
           },
           {
             stepId: '6',
             stepLabelVi: 'Đạo Tặc',
             messageVi: 'Minh Anh cướp bài Quốc Bảo → nhận Tiên Tri.',
+            tokens: [
+              { kind: 'card', roleId: 'Robber' },
+              { kind: 'player', name: 'Minh Anh' },
+              { kind: 'text', text: 'cướp' },
+              { kind: 'card', roleId: 'Seer' },
+              { kind: 'player', name: 'Quốc Bảo' },
+            ],
           },
           {
             stepId: '7',
             stepLabelVi: 'Kẻ Phá Rối',
             messageVi: 'Khánh Linh tráo bài Quốc Bảo ↔ Gia Huy.',
+            tokens: [
+              { kind: 'card', roleId: 'Troublemaker' },
+              { kind: 'player', name: 'Khánh Linh' },
+              { kind: 'text', text: 'tráo' },
+              { kind: 'player', name: 'Quốc Bảo' },
+              { kind: 'text', text: '↔' },
+              { kind: 'player', name: 'Gia Huy' },
+            ],
           },
         ],
       },
@@ -450,7 +477,11 @@ export default function PreviewPage() {
       )}
 
       {tab === 'ENDGAME' && (
-        <EndgameSummary view={baseView} onPlayAgain={() => setTab('DECK_SETUP')} />
+        <EndgameSummary
+          view={baseView}
+          onPlayAgain={() => setTab('DECK_SETUP')}
+          onLeave={() => setTab('CARDS')}
+        />
       )}
     </div>
   );

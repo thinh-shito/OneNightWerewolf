@@ -204,9 +204,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'minion_peek',
-    shortRuleVi: 'Thấy tất cả Ma Sói; thắng cùng phe Ma Sói ngay cả khi bị treo cổ.',
+    shortRuleVi: 'Thấy tất cả Ma Sói; thắng cùng phe Ma Sói ngay cả khi bị loại.',
     descriptionVi:
-      'Thức dậy và thấy tất cả Ma Sói (kể cả Sói Mộng Mơ giơ ngón cái). Ma Sói không biết bạn là ai. Bạn thắng cùng phe Sói dù bản thân có bị treo cổ hay không.',
+      'Thức dậy và thấy tất cả Ma Sói (kể cả Sói Mộng Mơ giơ ngón cái). Ma Sói không biết bạn là ai. Bạn thắng cùng phe Sói dù bản thân có bị loại hay không.',
     nightPromptVi: 'Ghi nhớ danh sách Ma Sói để bảo vệ họ vào ban ngày.',
   },
   {
@@ -392,7 +392,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'none',
     shortRuleVi: 'Ngủ xuyên đêm. Dùng suy luận ban ngày để truy tìm Ma Sói.',
     descriptionVi:
-      'Không có kỹ năng ban đêm. Nhiệm vụ của bạn là lắng nghe lời khai, phân tích mâu thuẫn và bỏ phiếu treo cổ Ma Sói vào ban ngày.',
+      'Không có kỹ năng ban đêm. Nhiệm vụ của bạn là lắng nghe lời khai, phân tích mâu thuẫn và bỏ phiếu loại Ma Sói vào ban ngày.',
   },
   {
     id: 'Hunter',
@@ -407,9 +407,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Nếu bị treo cổ chết, người bạn chỉ tay bỏ phiếu sẽ chết theo.',
+    shortRuleVi: 'Nếu bị loại, người bạn chỉ tay bỏ phiếu cũng sẽ bị loại theo.',
     descriptionVi:
-      'Không dậy ban đêm. Khi bỏ phiếu, nếu bạn bị treo cổ chết thì người chơi mà bạn đang chỉ tay bỏ phiếu cũng sẽ chết theo (trừ khi họ được Bảo Vệ che chở).',
+      'Không dậy ban đêm. Khi bỏ phiếu, nếu bạn bị loại thì người chơi mà bạn đang chỉ tay bỏ phiếu cũng sẽ bị loại theo (trừ khi họ được Bảo Vệ che chở).',
   },
   {
     id: 'BodyGuard',
@@ -424,7 +424,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Người bạn bỏ phiếu sẽ được miễn tử lúc treo cổ.',
+    shortRuleVi: 'Người bạn bỏ phiếu sẽ được bảo vệ miễn bị loại.',
     descriptionVi:
       'Không dậy ban đêm. Người chơi mà bạn chỉ tay bỏ phiếu sẽ được miễn tử tuyệt đối; nếu người đó có nhiều phiếu nhất thì người có số phiếu cao thứ nhì (tối thiểu 2 phiếu) sẽ chết thay.',
   },
@@ -441,9 +441,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Phe thứ 3 độc lập. Bạn chỉ thắng khi chính mình bị treo cổ chết.',
+    shortRuleVi: 'Phe thứ 3 độc lập. Bạn chỉ thắng khi chính mình bị loại.',
     descriptionVi:
-      'Không thuộc phe Dân Làng cũng không thuộc phe Ma Sói. Bạn chỉ giành chiến thắng nếu chính bản thân bị treo cổ chết (đồng thắng với Dân Làng nếu chết cùng lúc với Ma Sói).',
+      'Không thuộc phe Dân Làng cũng không thuộc phe Ma Sói. Bạn chỉ giành chiến thắng nếu chính bản thân bị loại (đồng thắng với Dân Làng nếu bị loại cùng lúc với Ma Sói).',
   },
 ];
 

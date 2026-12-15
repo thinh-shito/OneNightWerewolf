@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, Crosshair, Eye } from 'lucide-react';
+import { Clock, Eye } from 'lucide-react';
 import { useSyncedCountdown } from '@/hooks/useRoomSocket';
 import type { ClientGameView } from '@/shared/types';
 
@@ -12,69 +12,70 @@ interface VoteScreenProps {
 
 export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps) {
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
-  const targets = view.players.filter((p) => p.id !== view.myPlayerId);
 
   return (
     <div className="moonlit-bg min-h-dvh w-full px-4 py-6 pt-16">
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-5">
-        {/* Header + Countdown */}
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-red-300/85 uppercase">
-              Giờ Phán Quyết
-            </p>
-            <h1 className="font-display text-3xl font-bold text-amber-50">Chỉ Tay Bỏ Phiếu</h1>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-2xl border border-red-400/50 bg-red-950/60 px-4 py-2 font-mono text-xl font-bold text-red-100">
-            <Clock className="h-5 w-5" />
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 text-center">
+        {/* Centered Header + Countdown */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-red-400/45 bg-red-950/60 px-3 py-1 font-mono text-xs font-bold text-red-200">
+            <Clock className="h-3.5 w-3.5" />
             {secondsLeft}s
           </div>
+          <h1 className="font-display mt-1 text-4xl font-bold text-amber-50">
+            Ngừng thảo luận!
+          </h1>
+          <p className="text-sm text-amber-100/85">
+            {view.isSpectator
+              ? 'Người chơi đang bỏ phiếu quyết định...'
+              : 'Chọn 1 người để bỏ phiếu loại ngay bây giờ'}
+          </p>
         </div>
 
         {view.isSpectator ? (
-          <div className="gilded-panel flex flex-col items-center justify-center gap-3 rounded-3xl px-5 py-12 text-center">
+          <div className="gilded-panel flex w-full flex-col items-center justify-center gap-3 rounded-3xl px-5 py-12 text-center">
             <Eye className="h-10 w-10 text-sky-300" />
-            <h2 className="font-display text-2xl font-bold text-amber-50">
-              Người chơi đang bỏ phiếu...
-            </h2>
-            <p className="text-sm text-sky-200/80">
-              Kết quả sẽ lật mở ngay khi tất cả hoàn tất bỏ phiếu!
+            <p className="text-sm text-sky-200/85">
+              Kết quả sẽ tự động lật mở ngay khi tất cả hoàn tất bỏ phiếu!
             </p>
           </div>
         ) : (
           <>
-            <p className="text-sm text-amber-100/80">
-              Chọn <strong>1 người chơi khác</strong> bạn muốn treo cổ (không được tự vote bản
-              thân). Khi tất cả chốt phiếu hoặc hết giờ, kết quả sẽ được công bố ngay!
-            </p>
-
-            {/* Target Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              {targets.map((p) => {
+            {/* Single-Column Stacked Player List (handles long names cleanly) */}
+            <div className="w-full overflow-hidden rounded-2xl border border-white/15 bg-zinc-900/90 divide-y divide-white/10 shadow-xl">
+              {view.players.map((p) => {
+                const isSelf = p.id === view.myPlayerId;
                 const isSelected = view.myVoteTargetId === p.id;
                 return (
                   <button
                     key={p.id}
                     type="button"
+                    disabled={isSelf}
                     onClick={() => onCastVote(p.id)}
-                    className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-4 text-center transition active:scale-95 ${
-                      isSelected
-                        ? 'border-red-400 bg-red-900/45 text-amber-50 shadow-[0_0_24px_rgba(248,113,113,0.4)]'
-                        : 'border-white/15 bg-black/40 text-amber-100 hover:border-amber-400/50 hover:bg-white/5'
+                    className={`flex min-h-13 w-full items-center justify-center px-4 text-base font-semibold transition ${
+                      isSelf
+                        ? 'cursor-not-allowed bg-white/10 text-zinc-400'
+                        : isSelected
+                        ? 'bg-sky-600/85 text-white shadow-inner'
+                        : 'bg-transparent text-amber-50 hover:bg-white/10 active:bg-white/15'
                     }`}
                   >
-                    <Crosshair
-                      className={`h-5 w-5 ${isSelected ? 'text-red-300' : 'text-amber-300/60'}`}
-                    />
-                    <span className="text-base font-bold">{p.name}</span>
-                    {isSelected && (
-                      <span className="rounded-full bg-red-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-red-100">
-                        Đang chọn
-                      </span>
-                    )}
+                    <span className="truncate">{p.name}</span>
                   </button>
                 );
               })}
+            </div>
+
+            {/* Concise Voting Rules & Tie Tip */}
+            <div className="space-y-2.5 px-2 text-sm leading-relaxed text-amber-100/80">
+              <p>
+                Bạn <strong className="text-amber-50">bắt buộc</strong> phải bỏ phiếu cho người
+                khác (không được tự chọn mình).
+              </p>
+              <p>Để không ai bị loại, mỗi người chỉ được nhận đúng 1 phiếu.</p>
+              <p className="text-xs text-amber-200/70">
+                Mẹo: Mọi người cùng bỏ phiếu cho người nằm ngay dưới tên mình trong danh sách.
+              </p>
             </div>
           </>
         )}
