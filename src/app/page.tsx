@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { DoorOpen, PlusCircle, Sparkles } from 'lucide-react';
+import { DoorOpen, PlusCircle } from 'lucide-react';
 import { getLastPlayerName, useRoomSocket } from '@/hooks/useRoomSocket';
 import { getAssetImageUrl } from '@/shared/roles.registry';
 
@@ -82,19 +82,6 @@ export default function HomePage() {
           transition={{ duration: 0.55, delay: 0.1 }}
           className="gilded-panel w-full max-w-md rounded-3xl p-6"
         >
-          <div className="mb-5 text-center lg:text-left">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold text-amber-200">
-              <Sparkles className="h-3.5 w-3.5" />
-              19 Vai Trò · Đồng Bộ Thời Gian Thực
-            </span>
-            <h1 className="font-display mt-2 text-4xl font-bold text-amber-50">
-              Ma Sói 1 Đêm
-            </h1>
-            <p className="mt-1 text-sm text-amber-100/75">
-              Mỗi người một thiết bị, 1 đêm duy nhất để suy luận và lật mặt Ma Sói.
-            </p>
-          </div>
-
           {/* Mode Tabs */}
           <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-black/45 p-1.5">
             <button
