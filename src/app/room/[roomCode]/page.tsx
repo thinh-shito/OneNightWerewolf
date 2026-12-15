@@ -38,7 +38,6 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     confirmCurtain,
     sendNightAction,
     toggleEarlyVote,
-    sendChat,
     castVote,
     playAgain,
   } = useRoomSocket(normalizedCode);
@@ -205,7 +204,6 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
               view={view}
               clockOffsetMs={clockOffsetMs}
               onToggleEarlyVote={toggleEarlyVote}
-              onSendChat={sendChat}
             />
           )}
           {view.phase === 'VOTING' && (

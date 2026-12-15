@@ -102,22 +102,6 @@ export default function PreviewPage() {
   const [nightMode, setNightMode] = useState<'active_seer' | 'active_robber' | 'sleep'>('active_seer');
   const [previewNightResult, setPreviewNightResult] = useState<NightPersonalResult | null>(null);
   const [voteTarget, setVoteTarget] = useState<string | null>('p2');
-  const [chat, setChat] = useState([
-    {
-      id: 'c1',
-      playerId: 'p2',
-      playerName: 'Quốc Bảo',
-      text: 'Đêm qua mình là Tiên Tri, soi Khánh Linh thấy là Ma Sói!',
-      createdAt: Date.now() - 35_000,
-    },
-    {
-      id: 'c2',
-      playerId: 'p3',
-      playerName: 'Khánh Linh',
-      text: 'Khoan đã! Mình là Kẻ Phá Rối, đã tráo bài Quốc Bảo với Gia Huy nhé!',
-      createdAt: Date.now() - 12_000,
-    },
-  ]);
 
   const now = useMemo(() => Date.now(), [tab]);
 
@@ -165,7 +149,7 @@ export default function PreviewPage() {
         hasCenterWolf: deck.includes('AlphaWerewolf'),
         centerCardCount: deck.includes('AlphaWerewolf') ? 4 : 3,
       },
-      chat,
+      chat: [],
       myVoteTargetId: voteTarget,
       endgame: {
         winningFactions: ['village'],
@@ -254,7 +238,7 @@ export default function PreviewPage() {
         ],
       },
     };
-  }, [chat, curtainRoleId, deck, nightMode, now, previewNightResult, settings, tab, voteTarget]);
+  }, [curtainRoleId, deck, nightMode, now, previewNightResult, settings, tab, voteTarget]);
 
   const handlePreviewNightAction = (payload: NightActionPayload) => {
     const demoRoles: Record<string, string> = {
@@ -450,23 +434,7 @@ export default function PreviewPage() {
       )}
 
       {tab === 'DAY' && (
-        <DayTable
-          view={baseView}
-          clockOffsetMs={0}
-          onToggleEarlyVote={() => setTab('VOTING')}
-          onSendChat={(text) =>
-            setChat((prev) => [
-              ...prev,
-              {
-                id: String(Date.now()),
-                playerId: 'p1',
-                playerName: 'Minh Anh',
-                text,
-                createdAt: Date.now(),
-              },
-            ])
-          }
-        />
+        <DayTable view={baseView} clockOffsetMs={0} onToggleEarlyVote={() => setTab('VOTING')} />
       )}
 
       {tab === 'VOTING' && (
