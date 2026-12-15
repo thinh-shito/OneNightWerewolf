@@ -30,4 +30,13 @@ app.prepare().then(() => {
   httpServer.listen(port, hostname, () => {
     console.log(`> Ma Sói 1 Đêm server ready on http://${hostname}:${port}`);
   });
+
+  const shutdown = () => {
+    io.close();
+    httpServer.close(() => {
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 });
