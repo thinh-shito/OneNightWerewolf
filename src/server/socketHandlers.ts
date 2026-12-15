@@ -50,8 +50,10 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
 
   const scheduleNightStepTimeout = (room: ServerRoom) => {
     clearPhaseTimer(room);
-    if (!room.phaseEndsAt) return;
-    const delay = Math.max(0, room.phaseEndsAt - Date.now());
+    // No timer when connected human player(s) are acting; auto-advance only if all actors are bots/disconnected
+    if (roomManager.hasConnectedHumanActorForCurrentStep(room)) {
+      return;
+    }
     room.phaseTimer = setTimeout(() => {
       if (room.phase !== 'NIGHT') return;
       const stillInNight = roomManager.finishCurrentNightStep(room);
@@ -59,11 +61,10 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       if (stillInNight) {
         scheduleNightStepTimeout(room);
       } else {
-        // Transitioned to DAY
         broadcastToast(room, 'Trời đã sáng! Bắt đầu thảo luận truy tìm Ma Sói.', 'info');
         scheduleDayTimeout(room);
       }
-    }, delay);
+    }, 1500);
   };
 
   const scheduleDayTimeout = (room: ServerRoom) => {

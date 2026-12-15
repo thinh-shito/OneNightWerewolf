@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   Info,
-  Moon,
   Play,
   SlidersHorizontal,
   Sparkles,
@@ -26,16 +25,10 @@ interface DeckSetupViewProps {
 }
 
 const DAY_DURATIONS: Array<{ value: RoomSettings['dayDurationSeconds']; label: string }> = [
-  { value: 180, label: '3p' },
-  { value: 300, label: '5p' },
-  { value: 420, label: '7p' },
-  { value: 600, label: '10p' },
-];
-
-const NIGHT_SPEEDS: Array<{ value: RoomSettings['nightStepSeconds']; label: string }> = [
-  { value: 10, label: '10s' },
-  { value: 15, label: '15s' },
-  { value: 20, label: '20s' },
+  { value: 180, label: '3 phút' },
+  { value: 300, label: '5 phút' },
+  { value: 420, label: '7 phút' },
+  { value: 600, label: '10 phút' },
 ];
 
 const SELECTED_PILL_STYLES: Record<CardArchetype, string> = {
@@ -175,55 +168,29 @@ export function DeckSetupView({
         </p>
       </div>
 
-      {/* Collapsible Timer Settings */}
+      {/* Collapsible Day Timer Settings */}
       {showSettings && (
-        <div className="gilded-panel grid grid-cols-2 gap-3 rounded-2xl p-3">
-          <div>
-            <label className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-200/85">
-              <Clock className="h-3.5 w-3.5" />
-              Thảo luận
-            </label>
-            <div className="grid grid-cols-4 gap-1">
-              {DAY_DURATIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateSettings({ dayDurationSeconds: opt.value })}
-                  className={`min-h-9 rounded-lg border text-[11px] font-semibold ${
-                    view.settings.dayDurationSeconds === opt.value
-                      ? 'border-amber-400 bg-amber-500/25 text-amber-100'
-                      : 'border-white/10 bg-black/35 text-amber-100/70'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-200/85">
-              <Moon className="h-3.5 w-3.5" />
-              Mỗi lượt đêm
-            </label>
-            <div className="grid grid-cols-3 gap-1">
-              {NIGHT_SPEEDS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateSettings({ nightStepSeconds: opt.value })}
-                  className={`min-h-9 rounded-lg border text-[11px] font-semibold ${
-                    view.settings.nightStepSeconds === opt.value
-                      ? 'border-indigo-400 bg-indigo-500/25 text-indigo-100'
-                      : 'border-white/10 bg-black/35 text-amber-100/70'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+        <div className="gilded-panel rounded-2xl p-3">
+          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-200/85">
+            <Clock className="h-3.5 w-3.5" />
+            Thời gian thảo luận ban ngày
+          </label>
+          <div className="grid grid-cols-4 gap-1.5">
+            {DAY_DURATIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={!isHost}
+                onClick={() => onUpdateSettings({ dayDurationSeconds: opt.value })}
+                className={`min-h-10 rounded-xl border text-xs font-semibold ${
+                  view.settings.dayDurationSeconds === opt.value
+                    ? 'border-amber-400 bg-amber-500/25 text-amber-100'
+                    : 'border-white/10 bg-black/35 text-amber-100/70'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       )}

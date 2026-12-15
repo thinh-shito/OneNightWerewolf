@@ -593,14 +593,21 @@ export class RoomManager {
     }
     room.phase = 'NIGHT';
     prepareNightStep(room.game, stepIndex);
-    const currentStep = room.game.schedule[stepIndex];
-    const stepSeconds =
-      currentStep.stepId === '1'
-        ? Math.max(20, room.settings.nightStepSeconds)
-        : room.settings.nightStepSeconds;
-    room.phaseEndsAt = now + stepSeconds * 1000;
+    // No countdown timer during night so new players can take their time
+    room.phaseEndsAt = null;
     this.touch(room, now);
     return true;
+  }
+
+  hasConnectedHumanActorForCurrentStep(room: ServerRoom): boolean {
+    if (room.phase !== 'NIGHT' || !room.game || room.game.currentStepIndex < 0) return false;
+    const step = room.game.schedule[room.game.currentStepIndex];
+    if (!step) return false;
+    const actors = getActiveActorsForStep(room.game, step.stepId);
+    return actors.some((id) => {
+      const p = room.players.find((pl) => pl.id === id);
+      return Boolean(p && p.isConnected && !p.isBot);
+    });
   }
 
   handleNightAction(

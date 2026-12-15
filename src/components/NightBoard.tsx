@@ -3,20 +3,18 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, CheckCircle2, Eye, Moon, Sparkles, ThumbsUp } from 'lucide-react';
-import { useSyncedCountdown } from '@/hooks/useRoomSocket';
 import { getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView, NightActionPayload } from '@/shared/types';
 import { RoleCard } from './RoleCard';
 
 interface NightBoardProps {
   view: ClientGameView;
-  clockOffsetMs: number;
+  clockOffsetMs?: number;
   onAction: (payload: NightActionPayload) => void;
   onDone?: () => void;
 }
 
-export function NightBoard({ view, clockOffsetMs, onAction, onDone }: NightBoardProps) {
-  const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
+export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
   const night = view.night;
 
   // Selection states (reset whenever step, action type, or result phase changes)
@@ -614,24 +612,18 @@ export function NightBoard({ view, clockOffsetMs, onAction, onDone }: NightBoard
   return (
     <div className="night-bg min-h-dvh w-full px-4 py-5">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        {/* Top Night Progress & Timer */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-500/20">
-              <Moon className="h-5 w-5 text-indigo-200" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold tracking-wider text-indigo-300/80 uppercase">
-                Ban Đêm · Bước {currentStepIndex + 1}/{schedule.length}
-              </p>
-              <h1 className="font-display text-2xl font-bold text-amber-50">
-                {currentStep.labelVi}
-              </h1>
-            </div>
+        {/* Top Night Progress */}
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-500/20">
+            <Moon className="h-5 w-5 text-indigo-200" />
           </div>
-
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-indigo-400/60 bg-indigo-950/80 font-mono text-lg font-bold text-amber-200">
-            {secondsLeft}
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-indigo-300/80 uppercase">
+              Ban Đêm · Bước {currentStepIndex + 1}/{schedule.length}
+            </p>
+            <h1 className="font-display text-2xl font-bold text-amber-50">
+              {currentStep.labelVi}
+            </h1>
           </div>
         </div>
 
