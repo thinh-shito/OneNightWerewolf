@@ -1,20 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import {
-  BookOpen,
-  CheckCircle2,
-  Info,
-  Moon,
-  ShieldAlert,
-  Sparkles,
-  Sun,
-  Vote,
-} from 'lucide-react';
-import { FACTION_LABELS_VI, ROLES_REGISTRY, getRoleById } from '@/shared/roles.registry';
+import { CheckCircle2, Info, Moon, ShieldAlert, Sparkles, Sun, Vote } from 'lucide-react';
 import type { ClientGameView } from '@/shared/types';
-import { RoleCard } from './RoleCard';
-import { RoleDetailModal } from './RoleDetailModal';
 
 interface RulesReviewViewProps {
   view: ClientGameView;
@@ -46,7 +33,6 @@ const GAME_STEPS = [
 ];
 
 export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
-  const [inspectRoleId, setInspectRoleId] = useState<string | null>(null);
   const me = view.players.find((p) => p.id === view.myPlayerId);
   const waitingPlayers = view.players.filter((p) => !p.isReady);
 
@@ -57,29 +43,16 @@ export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
       ? `Đang chờ ${waitingPlayers.length} người chơi...`
       : 'Tất cả đã sẵn sàng!';
 
-  const uniqueDeckCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const id of view.selectedDeck) {
-      map.set(id, (map.get(id) ?? 0) + 1);
-    }
-    const orderIndex = new Map(ROLES_REGISTRY.map((r, i) => [r.id, i]));
-    return Array.from(map.entries()).sort(
-      (a, b) => (orderIndex.get(a[0]) ?? 999) - (orderIndex.get(b[0]) ?? 999)
-    );
-  }, [view.selectedDeck]);
-
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-5 pb-32">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium tracking-wider text-amber-300/75 uppercase">
-            Phổ cập trước khi chia bài
-          </p>
-          <h1 className="font-display text-2xl font-bold text-amber-50 sm:text-3xl">
-            Luật Chơi Ma Sói 1 Đêm
-          </h1>
-        </div>
+      <div>
+        <p className="text-xs font-medium tracking-wider text-amber-300/75 uppercase">
+          Phổ cập trước khi chia bài
+        </p>
+        <h1 className="font-display text-2xl font-bold text-amber-50 sm:text-3xl">
+          Luật Chơi Ma Sói 1 Đêm
+        </h1>
       </div>
 
       {/* 4-Step How To Play Walkthrough */}
@@ -151,56 +124,10 @@ export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
         </div>
       </div>
 
-      {/* Detailed Role Guide for Cards in This Match */}
-      <div className="gilded-panel rounded-3xl p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-amber-100">
-            <BookOpen className="h-4 w-4 text-amber-300" />
-            Các vai trong ván này &amp; cách chơi ({view.selectedDeck.length} lá)
-          </h2>
-          <span className="text-[11px] text-amber-200/70">Chạm để xem chi tiết</span>
-        </div>
-
-        <div className="space-y-2.5">
-          {uniqueDeckCounts.map(([roleId, count]) => {
-            const role = getRoleById(roleId);
-            return (
-              <button
-                key={roleId}
-                type="button"
-                onClick={() => setInspectRoleId(roleId)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/35 p-2.5 text-left transition hover:border-amber-400/45 hover:bg-white/5"
-              >
-                <div className="shrink-0">
-                  <RoleCard
-                    roleId={roleId}
-                    size="xs"
-                    badgeText={count > 1 ? `×${count}` : undefined}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-display text-lg font-bold text-amber-50">
-                      {role.nameVi}
-                    </span>
-                    {count > 1 && (
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
-                        ×{count}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 text-[11px] font-medium text-amber-300/80">
-                    {FACTION_LABELS_VI[role.faction]}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-amber-100/85">
-                    {role.shortRuleVi}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <p className="text-center text-xs text-amber-200/70">
+        Bấm nút <strong className="text-amber-200">ⓘ</strong> ở góc dưới bên phải bất cứ lúc nào để
+        xem các vai trò có trong ván này.
+      </p>
 
       {/* Sticky Ready CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
@@ -217,7 +144,7 @@ export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
               className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-5 text-base font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.99] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
             >
               <CheckCircle2 className="h-5 w-5" />
-              {me?.isReady ? `Đã OK · ${waitingText}` : `OK — Tôi đã hiểu luật`}
+              {me?.isReady ? `Đã OK · ${waitingText}` : 'OK — Tôi đã hiểu luật'}
             </button>
           )}
           {!me?.isReady && !view.isSpectator && waitingPlayers.length > 0 && (
@@ -225,8 +152,6 @@ export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
           )}
         </div>
       </div>
-
-      <RoleDetailModal roleId={inspectRoleId} onClose={() => setInspectRoleId(null)} />
     </div>
   );
 }

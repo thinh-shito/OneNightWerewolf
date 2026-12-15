@@ -50,14 +50,14 @@ export function DeckRolesPopupButton({ selectedDeck }: DeckRolesPopupButtonProps
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           >
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.97 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className="gilded-panel flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
+              className="gilded-panel flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -75,7 +75,7 @@ export function DeckRolesPopupButton({ selectedDeck }: DeckRolesPopupButtonProps
               </div>
 
               {/* Scrollable 3-Column Card Grid + Win Rules */}
-              <div className="flex-1 overflow-y-auto px-4 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
                 <div className="grid grid-cols-3 gap-3">
                   {deckCards.map(([roleId, count]) => (
                     <div key={roleId} className="flex flex-col items-center gap-1.5">
