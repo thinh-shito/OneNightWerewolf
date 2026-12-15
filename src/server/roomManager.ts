@@ -554,7 +554,7 @@ export class RoomManager {
       return { ok: false, errorVi: validation.issues[0]?.messageVi ?? 'Bộ bài không hợp lệ.' };
     }
     room.phase = 'RULES_REVIEW';
-    room.phaseEndsAt = now + RULES_REVIEW_SECONDS * 1000;
+    room.phaseEndsAt = null;
     room.endgame = null;
     room.game = null;
     for (const p of room.players) {

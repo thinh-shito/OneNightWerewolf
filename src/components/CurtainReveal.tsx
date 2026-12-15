@@ -18,7 +18,13 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const me = view.players.find((p) => p.id === view.myPlayerId);
-  const confirmedCount = view.players.filter((p) => p.hasConfirmedCurtain).length;
+  const waitingPlayers = view.players.filter((p) => !p.hasConfirmedCurtain);
+  const waitingText =
+    waitingPlayers.length === 1
+      ? `Đang chờ ${waitingPlayers[0].name}...`
+      : waitingPlayers.length > 1
+      ? `Đang chờ ${waitingPlayers.length} người chơi...`
+      : 'Tất cả đã sẵn sàng!';
   const roleId = view.myInitialRoleId;
   const role = roleId ? getRoleById(roleId) : null;
 
@@ -35,9 +41,7 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
         <h1 className="font-display text-2xl font-bold text-amber-50">
           Người chơi đang xem vai trò bí mật
         </h1>
-        <p className="text-xs text-sky-200/85">
-          Chế độ Thính giả — Đã xác nhận: {confirmedCount}/{view.players.length} người.
-        </p>
+        <p className="text-xs text-sky-200/85">Chế độ Thính giả — {waitingText}</p>
       </div>
     );
   }
@@ -188,7 +192,7 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
       </div>
 
       {/* Compact Confirmation CTA */}
-      <div className="w-full">
+      <div className="w-full space-y-1.5">
         <button
           type="button"
           disabled={Boolean(me?.hasConfirmedCurtain)}
@@ -196,10 +200,11 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.99] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
         >
           <CheckCircle2 className="h-4 w-4" />
-          {me?.hasConfirmedCurtain
-            ? `Đã xác nhận (${confirmedCount}/${view.players.length}) — Chờ màn đêm...`
-            : `Xác nhận đã nhớ vai trò (${confirmedCount}/${view.players.length})`}
+          {me?.hasConfirmedCurtain ? `Đã nhớ vai · ${waitingText}` : 'OK — Đã nhớ vai trò'}
         </button>
+        {!me?.hasConfirmedCurtain && waitingPlayers.length > 0 && (
+          <p className="text-center text-xs text-amber-200/75">{waitingText}</p>
+        )}
       </div>
     </div>
   );

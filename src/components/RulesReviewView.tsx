@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
-  Clock,
   Info,
   Moon,
   ShieldAlert,
@@ -12,7 +11,6 @@ import {
   Sun,
   Vote,
 } from 'lucide-react';
-import { useSyncedCountdown } from '@/hooks/useRoomSocket';
 import { FACTION_LABELS_VI, ROLES_REGISTRY, getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
 import { RoleCard } from './RoleCard';
@@ -20,7 +18,7 @@ import { RoleDetailModal } from './RoleDetailModal';
 
 interface RulesReviewViewProps {
   view: ClientGameView;
-  clockOffsetMs: number;
+  clockOffsetMs?: number;
   onReady: () => void;
 }
 
@@ -47,11 +45,17 @@ const GAME_STEPS = [
   },
 ];
 
-export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewViewProps) {
+export function RulesReviewView({ view, onReady }: RulesReviewViewProps) {
   const [inspectRoleId, setInspectRoleId] = useState<string | null>(null);
-  const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
   const me = view.players.find((p) => p.id === view.myPlayerId);
-  const readyCount = view.players.filter((p) => p.isReady).length;
+  const waitingPlayers = view.players.filter((p) => !p.isReady);
+
+  const waitingText =
+    waitingPlayers.length === 1
+      ? `Đang chờ ${waitingPlayers[0].name}...`
+      : waitingPlayers.length > 1
+      ? `Đang chờ ${waitingPlayers.length} người chơi...`
+      : 'Tất cả đã sẵn sàng!';
 
   const uniqueDeckCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -66,7 +70,7 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-5 pb-32">
-      {/* Header + Countdown */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-medium tracking-wider text-amber-300/75 uppercase">
@@ -75,10 +79,6 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
           <h1 className="font-display text-2xl font-bold text-amber-50 sm:text-3xl">
             Luật Chơi Ma Sói 1 Đêm
           </h1>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 font-mono text-sm font-bold text-amber-200">
-          <Clock className="h-4 w-4" />
-          {secondsLeft}s
         </div>
       </div>
 
@@ -204,10 +204,10 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
 
       {/* Sticky Ready CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto flex max-w-2xl flex-col gap-1.5">
           {view.isSpectator ? (
             <div className="flex min-h-12 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/40 px-4 text-center text-xs font-semibold text-sky-200">
-              Chế độ Thính giả — Đang chờ người chơi sẵn sàng ({readyCount}/{view.players.length})
+              Chế độ Thính giả — {waitingText}
             </div>
           ) : (
             <button
@@ -217,10 +217,11 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
               className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 px-5 text-base font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition active:scale-[0.99] disabled:from-emerald-700 disabled:to-emerald-600 disabled:text-emerald-50"
             >
               <CheckCircle2 className="h-5 w-5" />
-              {me?.isReady
-                ? `Đã sẵn sàng (${readyCount}/${view.players.length}) — Chờ mọi người...`
-                : `Tôi đã hiểu luật — Sẵn sàng (${readyCount}/${view.players.length})`}
+              {me?.isReady ? `Đã OK · ${waitingText}` : `OK — Tôi đã hiểu luật`}
             </button>
+          )}
+          {!me?.isReady && !view.isSpectator && waitingPlayers.length > 0 && (
+            <p className="text-center text-xs text-amber-200/75">{waitingText}</p>
           )}
         </div>
       </div>

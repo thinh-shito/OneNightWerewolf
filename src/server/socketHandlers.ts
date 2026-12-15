@@ -48,18 +48,6 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
     }
   };
 
-  const scheduleRulesTimeout = (room: ServerRoom) => {
-    clearPhaseTimer(room);
-    if (!room.phaseEndsAt) return;
-    const delay = Math.max(0, room.phaseEndsAt - Date.now());
-    room.phaseTimer = setTimeout(() => {
-      if (room.phase === 'RULES_REVIEW') {
-        roomManager.startCurtainPeek(room);
-        broadcastRoomState(room);
-      }
-    }, delay);
-  };
-
   const scheduleNightStepTimeout = (room: ServerRoom) => {
     clearPhaseTimer(room);
     if (!room.phaseEndsAt) return;
@@ -266,11 +254,11 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
     socket.on('game:start_rules', (cb) => {
       const ctx = getActorRoom();
       if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      clearPhaseTimer(ctx.room);
       const res = roomManager.startRulesReview(ctx.room, ctx.playerId);
       cb?.(res);
       if (res.ok) {
         broadcastRoomState(ctx.room);
-        scheduleRulesTimeout(ctx.room);
       }
     });
 
