@@ -20,22 +20,22 @@ export const NIGHT_STEP_ORDER: NightStepId[] = [
 ];
 
 export const NIGHT_STEP_LABELS_VI: Record<NightStepId, { roleId: string; labelVi: string }> = {
-  '1': { roleId: 'Doppelgänger', labelVi: '#1 Kẻ Nhân Bản' },
-  '2': { roleId: 'Werewolf', labelVi: '#2 Bầy Ma Sói' },
-  '2-B': { roleId: 'AlphaWerewolf', labelVi: '#2-B Sói Đầu Đàn' },
-  '2-C': { roleId: 'MysticWolf', labelVi: '#2-C Sói Huyền Bí' },
-  '3': { roleId: 'Minion', labelVi: '#3 Tay Sai' },
-  '4': { roleId: 'Mason', labelVi: '#4 Thợ Xây' },
-  '5': { roleId: 'Seer', labelVi: '#5 Tiên Tri' },
-  '5-B': { roleId: 'ApprenticeSeer', labelVi: '#5-B Tiên Tri Tập Sự' },
-  '6': { roleId: 'Robber', labelVi: '#6 Đạo Tặc' },
-  '6-B': { roleId: 'Witch', labelVi: '#6-B Phù Thủy' },
-  '7': { roleId: 'Troublemaker', labelVi: '#7 Kẻ Phá Rối' },
-  '7-C': { roleId: 'AuraSeer', labelVi: '#7-C Tiên Tri Hào Quang' },
-  '7-C2': { roleId: 'Doppelgänger', labelVi: '#7-C2 Nhân Bản (Hào Quang)' },
-  '8': { roleId: 'Drunk', labelVi: '#8 Bợm Nhậu' },
-  '9': { roleId: 'Insomniac', labelVi: '#9 Kẻ Mất Ngủ' },
-  '9a': { roleId: 'Doppelgänger', labelVi: '#9a Nhân Bản (Mất Ngủ)' },
+  '1': { roleId: 'Doppelgänger', labelVi: 'Kẻ Nhân Bản' },
+  '2': { roleId: 'Werewolf', labelVi: 'Bầy Ma Sói' },
+  '2-B': { roleId: 'AlphaWerewolf', labelVi: 'Sói Đầu Đàn' },
+  '2-C': { roleId: 'MysticWolf', labelVi: 'Sói Huyền Bí' },
+  '3': { roleId: 'Minion', labelVi: 'Tay Sai' },
+  '4': { roleId: 'Mason', labelVi: 'Thợ Xây' },
+  '5': { roleId: 'Seer', labelVi: 'Tiên Tri' },
+  '5-B': { roleId: 'ApprenticeSeer', labelVi: 'Tiên Tri Tập Sự' },
+  '6': { roleId: 'Robber', labelVi: 'Đạo Tặc' },
+  '6-B': { roleId: 'Witch', labelVi: 'Phù Thủy' },
+  '7': { roleId: 'Troublemaker', labelVi: 'Kẻ Phá Rối' },
+  '7-C': { roleId: 'AuraSeer', labelVi: 'Tiên Tri Hào Quang' },
+  '7-C2': { roleId: 'Doppelgänger', labelVi: 'Nhân Bản (Hào Quang)' },
+  '8': { roleId: 'Drunk', labelVi: 'Bợm Nhậu' },
+  '9': { roleId: 'Insomniac', labelVi: 'Kẻ Mất Ngủ' },
+  '9a': { roleId: 'Doppelgänger', labelVi: 'Nhân Bản (Mất Ngủ)' },
 };
 
 export interface ArchetypeTheme {
@@ -112,7 +112,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'doppelganger_copy',
     shortRuleVi: 'Xem bài 1 người chơi khác và sao chép vai trò đó.',
     descriptionVi:
-      'Thức dậy đầu tiên (#1), chọn xem bài của 1 người chơi khác và biến thành vai đó. Nếu vai sao chép có kỹ năng hành động tức thì (Tiên Tri, Đạo Tặc, Phù Thủy, Kẻ Phá Rối, Bợm Nhậu, Sói Đầu Đàn, Sói Huyền Bí, Tay Sai...), thực hiện ngay trong lượt #1.',
+      'Thức dậy đầu tiên, chọn xem bài của 1 người chơi khác và biến thành vai đó. Nếu vai sao chép có kỹ năng hành động tức thì (Tiên Tri, Đạo Tặc, Phù Thủy, Kẻ Phá Rối, Bợm Nhậu, Sói Đầu Đàn, Sói Huyền Bí, Tay Sai...), thực hiện ngay trong lượt của mình.',
     nightPromptVi: 'Chọn 1 người chơi khác để xem bài và sao chép vai trò của họ.',
   },
   {
@@ -130,7 +130,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'werewolf_pack',
     shortRuleVi: 'Nhận diện đồng đội Sói. Nếu chỉ có 1 Sói, được xem 1 lá giữa bàn.',
     descriptionVi:
-      'Thức dậy ở lượt #2 cùng bầy Ma Sói để nhận diện đồng đội (gồm cả Sói Mộng Mơ giơ ngón cái). Nếu chỉ có duy nhất 1 Sói thức dậy và không có Sói Mộng Mơ, bạn được xem 1 lá bài úp giữa bàn.',
+      'Thức dậy cùng bầy Ma Sói để nhận diện đồng đội (gồm cả Sói Mộng Mơ giơ ngón cái). Nếu chỉ có duy nhất 1 Sói thức dậy và không có Sói Mộng Mơ, bạn được xem 1 lá bài úp giữa bàn.',
     nightPromptVi: 'Quan sát đồng đội Sói của bạn. Nếu là Sói cô độc, chọn 1 lá giữa bàn để xem.',
   },
   {
@@ -150,7 +150,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'alpha_swap',
     shortRuleVi: 'Tráo bài 1 người không phải Sói với lá Sói Trung Tâm thứ 4.',
     descriptionVi:
-      'Thức dậy cùng bầy Sói (#2), sau đó dậy riêng (#2-B) để chọn 1 người chơi không phải Sói và tráo bài của họ với lá Sói Trung Tâm thứ 4 (không xem bài). Nạn nhân trở thành Sói mà không hề hay biết.',
+      'Thức dậy cùng bầy Sói, sau đó dậy riêng để chọn 1 người chơi không phải Sói và tráo bài của họ với lá Sói Trung Tâm thứ 4 (không xem bài). Nạn nhân trở thành Sói mà không hề hay biết.',
     nightPromptVi: 'Chọn 1 người chơi không phải Sói để tráo bài của họ với lá Sói Trung Tâm.',
   },
   {
@@ -169,7 +169,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'mystic_peek',
     shortRuleVi: 'Dậy cùng bầy Sói, sau đó được xem lá bài của 1 người chơi khác.',
     descriptionVi:
-      'Thức dậy cùng bầy Sói ở lượt #2, sau đó dậy riêng ở lượt #2-C để lật xem bí mật lá bài hiện tại của 1 người chơi khác.',
+      'Thức dậy cùng bầy Sói, sau đó dậy riêng để lật xem bí mật lá bài hiện tại của 1 người chơi khác.',
     nightPromptVi: 'Chọn 1 người chơi khác để lật xem lá bài của họ.',
   },
   {
@@ -188,7 +188,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'none',
     shortRuleVi: 'Ngủ xuyên đêm, chỉ giơ ngón cái để Sói khác và Tay Sai nhận ra.',
     descriptionVi:
-      'Thuộc phe Ma Sói nhưng ngủ xuyên đêm và không biết ai là đồng đội. Bầy Ma Sói (#2) và Tay Sai (#3) sẽ thấy biểu tượng giơ ngón cái 👍 của bạn.',
+      'Thuộc phe Ma Sói nhưng ngủ xuyên đêm và không biết ai là đồng đội. Bầy Ma Sói và Tay Sai sẽ thấy biểu tượng giơ ngón cái 👍 của bạn.',
   },
   {
     id: 'Minion',
@@ -206,7 +206,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'minion_peek',
     shortRuleVi: 'Thấy tất cả Ma Sói; thắng cùng phe Ma Sói ngay cả khi bị treo cổ.',
     descriptionVi:
-      'Thức dậy ở lượt #3 và thấy tất cả Ma Sói (kể cả Sói Mộng Mơ giơ ngón cái). Ma Sói không biết bạn là ai. Bạn thắng cùng phe Sói dù bản thân có bị treo cổ hay không.',
+      'Thức dậy và thấy tất cả Ma Sói (kể cả Sói Mộng Mơ giơ ngón cái). Ma Sói không biết bạn là ai. Bạn thắng cùng phe Sói dù bản thân có bị treo cổ hay không.',
     nightPromptVi: 'Ghi nhớ danh sách Ma Sói để bảo vệ họ vào ban ngày.',
   },
   {
@@ -224,7 +224,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'mason_pack',
     shortRuleVi: 'Luôn dùng đủ cặp 2 lá. Thức dậy nhận diện Thợ Xây còn lại.',
     descriptionVi:
-      'Bắt buộc đưa vào bộ bài theo cặp 2 lá. Thức dậy ở lượt #4 để nhận diện người Thợ Xây còn lại (nếu không thấy ai nghĩa là lá Thợ Xây thứ hai đang nằm giữa bàn).',
+      'Bắt buộc đưa vào bộ bài theo cặp 2 lá. Thức dậy để nhận diện người Thợ Xây còn lại (nếu không thấy ai nghĩa là lá Thợ Xây thứ hai đang nằm giữa bàn).',
     nightPromptVi: 'Nhận diện người Thợ Xây đồng hành cùng bạn.',
   },
   {
@@ -243,7 +243,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'seer_peek',
     shortRuleVi: 'Xem 1 lá bài của người chơi khác HOẶC xem 2 lá giữa bàn.',
     descriptionVi:
-      'Thức dậy ở lượt #5. Bạn có thể chọn lật xem lá bài của 1 người chơi bất kỳ HOẶC chọn xem 2 lá bài úp ở giữa bàn.',
+      'Bạn có thể chọn lật xem lá bài của 1 người chơi bất kỳ HOẶC chọn xem 2 lá bài úp ở giữa bàn.',
     nightPromptVi: 'Chọn xem 1 người chơi khác HOẶC chọn 2 lá bài ở giữa bàn.',
   },
   {
@@ -262,7 +262,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'apprentice_seer_peek',
     shortRuleVi: 'Xem 1 lá bài úp ở giữa bàn.',
     descriptionVi:
-      'Thức dậy ở lượt #5-B và chọn lật xem 1 lá bài úp bất kỳ trong 3 lá giữa bàn.',
+      'Thức dậy và chọn lật xem 1 lá bài úp bất kỳ trong 3 lá giữa bàn.',
     nightPromptVi: 'Chọn 1 lá bài ở giữa bàn để lật xem.',
   },
   {
@@ -281,7 +281,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'robber_swap',
     shortRuleVi: 'Tráo bài với 1 người chơi khác và xem lá bài mới cướp được.',
     descriptionVi:
-      'Thức dậy ở lượt #6, chọn 1 người chơi khác để tráo đổi lá bài với bạn, sau đó lật xem lá bài mới vừa cướp được. Phe của bạn từ lúc này theo lá bài mới.',
+      'Chọn 1 người chơi khác để tráo đổi lá bài với bạn, sau đó lật xem lá bài mới vừa cướp được. Phe của bạn từ lúc này theo lá bài mới.',
     nightPromptVi: 'Chọn 1 người chơi khác để cướp bài và xem vai trò mới của bạn.',
   },
   {
@@ -300,7 +300,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'witch_swap',
     shortRuleVi: 'Có thể xem 1 lá giữa bàn; nếu xem phải tráo lá đó cho 1 người chơi.',
     descriptionVi:
-      'Thức dậy ở lượt #6-B. Bạn có thể chọn xem 1 lá bài giữa bàn — nếu đã xem thì BẮT BUỘC phải chọn 1 người chơi bất kỳ (kể cả bản thân) để tráo lá bài giữa bàn đó vào tay họ. Hoặc bạn có thể bỏ qua không xem.',
+      'Bạn có thể chọn xem 1 lá bài giữa bàn — nếu đã xem thì BẮT BUỘC phải chọn 1 người chơi bất kỳ (kể cả bản thân) để tráo lá bài giữa bàn đó vào tay họ. Hoặc bạn có thể bỏ qua không xem.',
     nightPromptVi: 'Chọn xem 1 lá giữa bàn (bắt buộc tráo sau khi xem) hoặc bỏ qua.',
   },
   {
@@ -319,7 +319,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'troublemaker_swap',
     shortRuleVi: 'Tráo đổi lá bài của 2 người chơi khác với nhau (không xem).',
     descriptionVi:
-      'Thức dậy ở lượt #7 và chọn 2 người chơi khác (không bao gồm bản thân) để tráo đổi lá bài của họ với nhau mà không xem nội dung.',
+      'Chọn 2 người chơi khác (không bao gồm bản thân) để tráo đổi lá bài của họ với nhau mà không xem nội dung.',
     nightPromptVi: 'Chọn đúng 2 người chơi khác để tráo đổi lá bài của họ.',
   },
   {
@@ -337,7 +337,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'aura_seer_peek',
     shortRuleVi: 'Thấy những người đã thực sự xem hoặc di chuyển bài trước lượt này.',
     descriptionVi:
-      'Thức dậy ở lượt #7-C và thấy biểu tượng giơ ngón cái 👍 ở tất cả người chơi đã thực sự xem hoặc di chuyển lá bài tính đến trước lượt này.',
+      'Thấy biểu tượng giơ ngón cái 👍 ở tất cả người chơi đã thực sự xem hoặc di chuyển lá bài tính đến trước lượt của bạn.',
     nightPromptVi: 'Quan sát những người chơi đã chạm hoặc xem bài trong đêm.',
   },
   {
@@ -356,7 +356,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'drunk_swap',
     shortRuleVi: 'Bắt buộc tráo bài của mình với 1 lá giữa bàn (không được xem).',
     descriptionVi:
-      'Thức dậy ở lượt #8 và BẮT BUỘC chọn 1 lá bài úp giữa bàn để đổi lấy bài của mình mà không được xem lá bài mới là gì.',
+      'BẮT BUỘC chọn 1 lá bài úp giữa bàn để đổi lấy bài của mình mà không được xem lá bài mới là gì.',
     nightPromptVi: 'Chọn 1 lá bài giữa bàn để tráo với bài của bạn (không được xem).',
   },
   {
@@ -374,7 +374,7 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     nightActionType: 'insomniac_peek',
     shortRuleVi: 'Dậy cuối đêm để kiểm tra lại lá bài hiện tại trước mặt mình.',
     descriptionVi:
-      'Thức dậy cuối cùng ở lượt #9 để tự lật xem lại lá bài hiện đang nằm trước mặt mình (nhờ đó biết mình có bị ai tráo bài trong đêm hay không).',
+      'Thức dậy cuối cùng để tự lật xem lại lá bài hiện đang nằm trước mặt mình (nhờ đó biết mình có bị ai tráo bài trong đêm hay không).',
     nightPromptVi: 'Kiểm tra lá bài hiện đang nằm trước mặt bạn.',
   },
   {

@@ -94,18 +94,13 @@ export function RoleCard({
             }}
           />
 
-          {/* Top badges */}
-          <div className="relative z-20 flex items-center justify-between gap-1 px-2.5 pt-2.5">
+          {/* Top faction badge */}
+          <div className="relative z-20 flex items-center justify-center px-2.5 pt-2.5">
             <span
-              className={`truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${theme.badgeClass}`}
+              className={`truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${theme.badgeClass}`}
             >
               {size === 'xs' ? FACTION_LABELS_VI[role.faction].replace('Phe ', '') : theme.labelVi}
             </span>
-            {size !== 'xs' && (
-              <span className="shrink-0 rounded-full border border-white/20 bg-black/55 px-2 py-0.5 text-[10px] font-medium text-amber-100/90 backdrop-blur-sm">
-                {role.wakeOrderLabel}
-              </span>
-            )}
           </div>
 
           {/* Transparent character cutout */}

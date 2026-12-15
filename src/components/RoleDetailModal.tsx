@@ -46,9 +46,6 @@ export function RoleDetailModal({ roleId, onClose }: RoleDetailModalProps) {
                   <span className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 font-semibold text-amber-200">
                     {FACTION_LABELS_VI[role.faction]}
                   </span>
-                  <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-amber-100/85">
-                    {role.wakeOrderLabel}
-                  </span>
                   {role.stepCopies === 2 && (
                     <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-emerald-200">
                       Bắt buộc cặp 2 lá

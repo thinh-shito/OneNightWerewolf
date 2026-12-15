@@ -13,7 +13,7 @@ import {
   Vote,
 } from 'lucide-react';
 import { useSyncedCountdown } from '@/hooks/useRoomSocket';
-import { FACTION_LABELS_VI, getRoleById } from '@/shared/roles.registry';
+import { FACTION_LABELS_VI, ROLES_REGISTRY, getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
 import { RoleCard } from './RoleCard';
 import { RoleDetailModal } from './RoleDetailModal';
@@ -32,8 +32,8 @@ const GAME_STEPS = [
   },
   {
     icon: Moon,
-    title: '2. Một đêm duy nhất (#1 → #9)',
-    desc: 'Các vai có kỹ năng lần lượt thức dậy theo thứ tự để soi hoặc tráo bài. Mọi người còn lại giữ im lặng.',
+    title: '2. Một đêm duy nhất',
+    desc: 'Các vai có kỹ năng lần lượt thức dậy theo đúng thứ tự lá bài để soi hoặc tráo bài. Mọi người còn lại giữ im lặng.',
   },
   {
     icon: Sun,
@@ -58,7 +58,10 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
     for (const id of view.selectedDeck) {
       map.set(id, (map.get(id) ?? 0) + 1);
     }
-    return Array.from(map.entries());
+    const orderIndex = new Map(ROLES_REGISTRY.map((r, i) => [r.id, i]));
+    return Array.from(map.entries()).sort(
+      (a, b) => (orderIndex.get(a[0]) ?? 999) - (orderIndex.get(b[0]) ?? 999)
+    );
   }, [view.selectedDeck]);
 
   return (
@@ -185,9 +188,6 @@ export function RulesReviewView({ view, clockOffsetMs, onReady }: RulesReviewVie
                         ×{count}
                       </span>
                     )}
-                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-amber-200/85">
-                      {role.wakeOrderLabel}
-                    </span>
                   </div>
                   <p className="mt-0.5 text-[11px] font-medium text-amber-300/80">
                     {FACTION_LABELS_VI[role.faction]}

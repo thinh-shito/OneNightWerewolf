@@ -134,18 +134,18 @@ export default function PreviewPage() {
       myInitialRoleId: curtainRoleId,
       night: {
         schedule: [
-          { stepId: '1', roleId: 'Doppelgänger', labelVi: '#1 Kẻ Nhân Bản' },
-          { stepId: '2', roleId: 'Werewolf', labelVi: '#2 Bầy Ma Sói' },
-          { stepId: '5', roleId: 'Seer', labelVi: '#5 Tiên Tri' },
-          { stepId: '6', roleId: 'Robber', labelVi: '#6 Đạo Tặc' },
-          { stepId: '7', roleId: 'Troublemaker', labelVi: '#7 Kẻ Phá Rối' },
-          { stepId: '9', roleId: 'Insomniac', labelVi: '#9 Kẻ Mất Ngủ' },
+          { stepId: '1', roleId: 'Doppelgänger', labelVi: 'Kẻ Nhân Bản' },
+          { stepId: '2', roleId: 'Werewolf', labelVi: 'Bầy Ma Sói' },
+          { stepId: '5', roleId: 'Seer', labelVi: 'Tiên Tri' },
+          { stepId: '6', roleId: 'Robber', labelVi: 'Đạo Tặc' },
+          { stepId: '7', roleId: 'Troublemaker', labelVi: 'Kẻ Phá Rối' },
+          { stepId: '9', roleId: 'Insomniac', labelVi: 'Kẻ Mất Ngủ' },
         ],
         currentStepIndex: nightMode === 'active_robber' ? 3 : 2,
         currentStep:
           nightMode === 'active_robber'
-            ? { stepId: '6', roleId: 'Robber', labelVi: '#6 Đạo Tặc' }
-            : { stepId: '5', roleId: 'Seer', labelVi: '#5 Tiên Tri' },
+            ? { stepId: '6', roleId: 'Robber', labelVi: 'Đạo Tặc' }
+            : { stepId: '5', roleId: 'Seer', labelVi: 'Tiên Tri' },
         isMyTurn: nightMode !== 'sleep',
         myActionType: nightActionType,
         myPromptVi:
@@ -226,22 +226,22 @@ export default function PreviewPage() {
         nightLog: [
           {
             stepId: '2',
-            stepLabelVi: '#2 Bầy Ma Sói',
+            stepLabelVi: 'Bầy Ma Sói',
             messageVi: 'Gia Huy (Sói cô độc) xem lá giữa bàn #1 (Bợm Nhậu).',
           },
           {
             stepId: '5',
-            stepLabelVi: '#5 Tiên Tri',
+            stepLabelVi: 'Tiên Tri',
             messageVi: 'Quốc Bảo (Tiên Tri) soi bài của Gia Huy (Ma Sói).',
           },
           {
             stepId: '6',
-            stepLabelVi: '#6 Đạo Tặc',
+            stepLabelVi: 'Đạo Tặc',
             messageVi: 'Minh Anh (Đạo Tặc) tráo bài với Quốc Bảo và nhận được lá Tiên Tri.',
           },
           {
             stepId: '7',
-            stepLabelVi: '#7 Kẻ Phá Rối',
+            stepLabelVi: 'Kẻ Phá Rối',
             messageVi: 'Khánh Linh (Kẻ Phá Rối) tráo bài giữa Quốc Bảo và Gia Huy.',
           },
         ],
