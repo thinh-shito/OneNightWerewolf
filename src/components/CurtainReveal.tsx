@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import { CheckCircle2, ChevronUp, Eye } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getAssetImageUrl, getRoleById } from '@/shared/roles.registry';
 import type { ClientGameView } from '@/shared/types';
 import { RoleCard } from './RoleCard';
@@ -15,36 +15,61 @@ interface CurtainRevealProps {
 export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const y = useMotionValue(0);
-  const [isPeeking, setIsPeeking] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   const me = view.players.find((p) => p.id === view.myPlayerId);
   const confirmedCount = view.players.filter((p) => p.hasConfirmedCurtain).length;
   const roleId = view.myInitialRoleId;
   const role = roleId ? getRoleById(roleId) : null;
 
-  // Motion-linked reveals: show role description ONLY while curtain is lifted up
-  const cardScale = useTransform(y, [-260, 0], [1, 0.96]);
-  const promptOpacity = useTransform(y, [-90, 0], [0, 1]);
-  const descOpacity = useTransform(y, [-180, -45], [1, 0]);
-  const descTranslateY = useTransform(y, [-180, -45], [0, 10]);
+  const getOpenY = () => -((containerRef.current?.clientHeight ?? 350) - 36);
 
-  const springCurtainClosed = () => {
-    setIsPeeking(false);
-    animate(y, 0, {
+  // Motion-linked reveals: show role description ONLY when curtain is pulled up
+  const cardScale = useTransform(y, [-280, 0], [1, 0.96]);
+  const openPromptOpacity = useTransform(y, [-80, 0], [0, 1]);
+  const descOpacity = useTransform(y, [-220, -60], [1, 0]);
+  const descTranslateY = useTransform(y, [-220, -60], [0, 10]);
+
+  const snapOpen = () => {
+    setIsOpen(true);
+    animate(y, getOpenY(), {
       type: 'spring',
-      stiffness: 340,
+      stiffness: 300,
       damping: 28,
     });
   };
 
-  const holdOpen = () => {
-    setIsPeeking(true);
-    const height = containerRef.current?.clientHeight ?? 340;
-    animate(y, -height * 0.94, {
+  const snapClosed = () => {
+    setIsOpen(false);
+    animate(y, 0, {
       type: 'spring',
-      stiffness: 260,
-      damping: 26,
+      stiffness: 320,
+      damping: 30,
     });
+  };
+
+  const handleDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: { offset: { y: number }; velocity: { y: number } }
+  ) => {
+    const currentY = y.get();
+    const openY = getOpenY();
+
+    if (!isOpen) {
+      // Closed -> open if swiped up enough or fast upward flick
+      if (currentY < openY * 0.25 || info.velocity.y < -250) {
+        snapOpen();
+      } else {
+        snapClosed();
+      }
+    } else {
+      // Open -> close if swiped down enough or fast downward flick
+      if (currentY > openY * 0.78 || info.velocity.y > 250) {
+        snapClosed();
+      } else {
+        snapOpen();
+      }
+    }
   };
 
   return (
@@ -54,14 +79,22 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
         Cuộn Màn Chắn Xem Vai
       </h1>
 
-      {/* Center Stage: Pure 3:4 Card + Draggable Purdah Curtain + Reactive Description */}
+      {/* Center Stage: Pure 3:4 Card + Two-Way Swipe Purdah Curtain + Reactive Description */}
       <div className="my-2 flex w-full flex-col items-center">
         <div
           ref={containerRef}
-          className="relative aspect-[3/4] w-[248px] overflow-hidden rounded-2xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_20px_55px_rgba(0,0,0,0.85)] sm:w-[272px]"
+          className="relative aspect-[3/4] w-[256px] overflow-hidden rounded-2xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_20px_55px_rgba(0,0,0,0.85)] sm:w-[280px]"
         >
-          {/* Underlying Pure Role Card (artwork unobstructed) */}
-          <motion.div style={{ scale: cardScale }} className="h-full w-full">
+          {/* Underlying Pure Role Card (allows downward swipe anywhere when open) */}
+          <motion.div
+            style={{ scale: cardScale, touchAction: 'none' }}
+            onPanEnd={(_, info) => {
+              if (isOpen && (info.offset.y > 40 || info.velocity.y > 250)) {
+                snapClosed();
+              }
+            }}
+            className="h-full w-full"
+          >
             {roleId ? (
               <RoleCard
                 roleId={roleId}
@@ -79,13 +112,10 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
           {/* Draggable Purdah Curtain Overlay */}
           <motion.div
             drag="y"
-            dragConstraints={{ top: -360, bottom: 0 }}
+            dragConstraints={{ top: -350, bottom: 0 }}
             dragElastic={0.05}
             style={{ y, touchAction: 'none' }}
-            onDrag={(_, info) => {
-              setIsPeeking(info.offset.y < -35);
-            }}
-            onDragEnd={springCurtainClosed}
+            onDragEnd={handleDragEnd}
             className="absolute inset-0 z-30 cursor-grab select-none active:cursor-grabbing"
           >
             <img
@@ -95,39 +125,36 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
               className="h-full w-full object-cover"
             />
 
-            {/* Compact Gilded Pull Prompt */}
+            {/* Closed Prompt: Swipe Up */}
             <motion.div
-              style={{ opacity: promptOpacity }}
+              style={{ opacity: openPromptOpacity }}
               className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center rounded-xl border border-amber-300/45 bg-black/80 px-2.5 py-2 text-center backdrop-blur-md"
             >
               <ChevronUp className="h-4 w-4 animate-bounce text-amber-300" />
               <span className="text-[11px] font-semibold text-amber-100">
-                Vuốt lên để xem vai trò
+                Vuốt lên để mở màn
               </span>
             </motion.div>
+
+            {/* Open Top Grab Bar: Swipe Down */}
+            {isOpen && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-9 items-center justify-center gap-1 border-t border-amber-300/50 bg-black/85 text-[11px] font-semibold text-amber-200 backdrop-blur-md">
+                <ChevronDown className="h-4 w-4" />
+                Vuốt xuống để đóng màn
+              </div>
+            )}
           </motion.div>
         </div>
 
-        {/* Hold-to-Peek Helper (great for desktop/trackpad) */}
-        <button
-          type="button"
-          onPointerDown={holdOpen}
-          onPointerUp={springCurtainClosed}
-          onPointerLeave={springCurtainClosed}
-          onPointerCancel={springCurtainClosed}
-          className="mt-2.5 flex min-h-10 items-center gap-1.5 rounded-xl border border-amber-300/30 bg-white/5 px-3.5 text-xs font-medium text-amber-100/85 transition hover:bg-amber-500/15"
-        >
-          <Eye className="h-3.5 w-3.5 text-amber-300" />
-          Nhấn giữ để hé xem
-        </button>
-
-        {/* Reactive Role Description: ONLY visible while curtain is lifted up */}
-        <div className="mt-2.5 min-h-[84px] w-full">
+        {/* Reactive Role Description: ONLY visible when curtain is rolled up */}
+        <div className="mt-3 min-h-[88px] w-full">
           {role && (
             <motion.div
               style={{ opacity: descOpacity, y: descTranslateY }}
-              aria-hidden={!isPeeking}
-              className="pointer-events-none rounded-2xl border border-amber-400/35 bg-black/70 px-3.5 py-2.5 text-left backdrop-blur-md"
+              aria-hidden={!isOpen}
+              className={`rounded-2xl border border-amber-400/35 bg-black/70 px-3.5 py-2.5 text-left backdrop-blur-md ${
+                isOpen ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
             >
               <p className="text-[11px] font-bold text-amber-300">
                 {role.nameVi} — Bạn nên làm gì:
