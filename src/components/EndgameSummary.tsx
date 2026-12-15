@@ -202,7 +202,7 @@ export function EndgameSummary({ view, onPlayAgain, onLeave }: EndgameSummaryPro
   };
 
   return (
-    <div className="moonlit-bg min-h-dvh w-full px-4 py-5 pb-36">
+    <div className="moonlit-bg min-h-dvh w-full px-4 py-4 pb-44">
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         {/* 1. Personal Outcome Headline + Compact Vote List */}
         <section className="text-center">
@@ -362,7 +362,7 @@ export function EndgameSummary({ view, onPlayAgain, onLeave }: EndgameSummaryPro
       </div>
 
       {/* Bottom Sticky Actions (Play Again + Leave Room) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-3.5 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 px-3.5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className="mx-auto flex max-w-md flex-col gap-2">
           {isHost ? (
             <button

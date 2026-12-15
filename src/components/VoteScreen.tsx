@@ -14,7 +14,7 @@ export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps)
   const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
 
   return (
-    <div className="moonlit-bg min-h-dvh w-full px-4 py-6 pt-16">
+    <div className="moonlit-bg min-h-[calc(100dvh-64px)] w-full px-4 py-4 pb-10">
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 text-center">
         {/* Centered Header + Countdown */}
         <div className="flex flex-col items-center gap-1.5">

@@ -255,7 +255,7 @@ export function DeckSetupView({
       </div>
 
       {/* Sticky Bottom Validation & Start CTA */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/25 bg-[#09090B]/95 px-4 py-3 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/25 bg-[#09090B]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className="mx-auto flex max-w-md flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5">

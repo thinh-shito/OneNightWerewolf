@@ -189,7 +189,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
 
       {/* Active Phase Router */}
       {view && (
-        <div className="pt-12">
+        <div className="pt-16">
           <ImagePreloader selectedDeck={view.selectedDeck} />
           <RoomRosterButton
             view={view}

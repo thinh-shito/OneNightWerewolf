@@ -237,7 +237,7 @@ export function LobbyView({
       </div>
 
       {/* Bottom Sticky Action */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className="mx-auto max-w-lg">
           {isHost ? (
             <button

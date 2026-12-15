@@ -114,7 +114,7 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
       </div>
 
       {/* Bottom Sticky Early Vote CTA */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 p-4 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-300/20 bg-[#09090B]/95 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className="mx-auto max-w-3xl">
           {view.isSpectator ? (
             <div className="flex min-h-12 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-950/40 px-4 text-center text-xs font-semibold text-sky-200">

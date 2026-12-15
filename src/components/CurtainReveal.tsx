@@ -99,17 +99,17 @@ export function CurtainReveal({ view, onConfirm, onCancelGame }: CurtainRevealPr
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-md flex-col items-center justify-between px-4 py-4">
+    <div className="mx-auto flex min-h-[calc(100dvh-72px)] w-full max-w-md flex-col items-center justify-between gap-3 px-4 py-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       {/* Compact Header */}
       <h1 className="font-display text-center text-2xl font-bold text-amber-50 sm:text-3xl">
         Cuộn Màn Chắn Xem Vai
       </h1>
 
-      {/* Center Stage: Pure 3:4 Card + Two-Way Swipe Purdah Curtain + Reactive Description */}
-      <div className="my-2 flex w-full flex-col items-center">
+      {/* Center Stage: Responsive 3:4 Card + Two-Way Swipe Purdah Curtain + Reactive Description */}
+      <div className="flex w-full flex-col items-center">
         <div
           ref={containerRef}
-          className="relative aspect-[3/4] w-[310px] overflow-hidden rounded-2xl border-2 border-amber-300/55 bg-[#09090B] shadow-[0_24px_65px_rgba(0,0,0,0.9)] sm:w-[344px]"
+          className="relative aspect-[3/4] w-[min(72vw,284px)] overflow-hidden rounded-2xl border-2 border-amber-300/55 bg-[#09090B] shadow-[0_24px_65px_rgba(0,0,0,0.9)] sm:w-[320px]"
         >
           {/* Underlying Pure Role Card (allows downward swipe anywhere when open) */}
           <motion.div
@@ -173,7 +173,7 @@ export function CurtainReveal({ view, onConfirm, onCancelGame }: CurtainRevealPr
         </div>
 
         {/* Reactive Role Description: ONLY visible when curtain is rolled up */}
-        <div className="mt-3 min-h-[88px] w-full">
+        <div className="mt-2.5 min-h-[76px] w-full">
           {role && (
             <motion.div
               style={{ opacity: descOpacity, y: descTranslateY }}

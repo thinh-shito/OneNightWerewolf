@@ -66,7 +66,7 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 16, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.55 }}
-          className="relative w-full max-w-[280px] shrink-0 overflow-hidden rounded-3xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:max-w-[320px] lg:max-w-[350px]"
+          className="relative w-[min(64vw,236px)] shrink-0 overflow-hidden rounded-3xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:w-[280px] lg:w-[340px]"
         >
           <img
             src={getAssetImageUrl('Cover', 900)}

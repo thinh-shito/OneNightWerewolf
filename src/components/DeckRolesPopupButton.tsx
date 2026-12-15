@@ -32,12 +32,12 @@ export function DeckRolesPopupButton({ selectedDeck }: DeckRolesPopupButtonProps
 
   return (
     <>
-      {/* Floating Bottom-Right Info Button (positioned cleanly above sticky CTA bar) */}
+      {/* Floating Bottom-Right Info Button (positioned cleanly above all sticky CTA bars) */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Xem các vai trò trong ván này"
-        className="fixed right-3 bottom-24 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/45 bg-[#0e0d12]/90 text-amber-200 shadow-xl backdrop-blur-md transition hover:border-amber-300 hover:bg-zinc-900 active:scale-95"
+        className="fixed right-3 bottom-32 z-40 flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/45 bg-[#0e0d12]/90 text-amber-200 shadow-xl backdrop-blur-md transition hover:border-amber-300 hover:bg-zinc-900 active:scale-95"
       >
         <Info className="h-5 w-5" />
       </button>
