@@ -44,11 +44,14 @@ export function stepResultKey(stepId: NightStepId, playerId: string): string {
   return `${stepId}:${playerId}`;
 }
 
-export function buildNightSchedule(selectedDeck: string[]): NightScheduleItem[] {
-  const deckSet = new Set(selectedDeck);
+export function buildNightSchedule(
+  dealtRoles: string[],
+  doppelgangerCopiedRoleId: string | null = null
+): NightScheduleItem[] {
+  const dealtSet = new Set(dealtRoles);
   const activeSteps = new Set<NightStepId>();
 
-  for (const roleId of deckSet) {
+  for (const roleId of dealtSet) {
     const def = ROLES_BY_ID[roleId];
     if (!def) continue;
     for (const step of def.wakeSteps) {
@@ -56,17 +59,21 @@ export function buildNightSchedule(selectedDeck: string[]): NightScheduleItem[] 
     }
   }
 
-  // DreamWolf triggers #2 even if it's the only wolf card in the deck
-  if (deckSet.has('DreamWolf')) {
-    activeSteps.add('2');
-  }
-
-  // Anti-meta: schedule Doppelgänger delayed steps whenever both cards are in the deck
-  if (deckSet.has('Doppelgänger') && deckSet.has('AuraSeer')) {
-    activeSteps.add('7-C2');
-  }
-  if (deckSet.has('Doppelgänger') && deckSet.has('Insomniac')) {
-    activeSteps.add('9a');
+  // Only include Doppelgänger delayed steps when Doppelgänger actually copied that role
+  if (dealtSet.has('Doppelgänger') && doppelgangerCopiedRoleId) {
+    const copiedDef = ROLES_BY_ID[doppelgangerCopiedRoleId];
+    if (copiedDef?.wakesWithWolves) {
+      activeSteps.add('2');
+    }
+    if (doppelgangerCopiedRoleId === 'Mason') {
+      activeSteps.add('4');
+    }
+    if (doppelgangerCopiedRoleId === 'AuraSeer') {
+      activeSteps.add('7-C2');
+    }
+    if (doppelgangerCopiedRoleId === 'Insomniac') {
+      activeSteps.add('9a');
+    }
   }
 
   return NIGHT_STEP_ORDER.filter((s) => activeSteps.has(s)).map((stepId) => ({
@@ -116,7 +123,7 @@ export function dealGame(
     centerCards.push('Werewolf'); // Index 3: 4th Center Werewolf
   }
 
-  const schedule = buildNightSchedule(selectedDeck);
+  const schedule = buildNightSchedule(Object.values(initialRoles));
 
   return {
     players: players.map((p) => ({ id: p.id, name: p.name })),
@@ -582,6 +589,7 @@ export function applyNightAction(
     const copiedRoleId = state.currentCards[payload.targetPlayerId];
     const copiedDef = getRoleById(copiedRoleId);
     state.doppelgangerCopiedRoleId = copiedRoleId;
+    state.schedule = buildNightSchedule(Object.values(state.initialRoles), copiedRoleId);
     recordAuraInteraction(state, playerId);
 
     state.nightLog.push({

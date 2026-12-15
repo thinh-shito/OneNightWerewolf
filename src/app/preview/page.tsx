@@ -15,6 +15,7 @@ import { RoleDetailModal } from '@/components/RoleDetailModal';
 import { RoomRosterButton } from '@/components/RoomRosterButton';
 import { RulesReviewView } from '@/components/RulesReviewView';
 import { VoteScreen } from '@/components/VoteScreen';
+import { buildNightSchedule } from '@/server/gameEngine';
 import { getRecommendedDeck } from '@/shared/deckValidation';
 import { ROLES_REGISTRY, getRoleById } from '@/shared/roles.registry';
 import type {
@@ -108,6 +109,16 @@ export default function PreviewPage() {
   const now = useMemo(() => Date.now(), [tab]);
 
   const baseView: ClientGameView = useMemo(() => {
+    const dynamicSchedule = buildNightSchedule(deck);
+    const activeStepId = nightMode === 'active_robber' ? '6' : '5';
+    const foundIdx = dynamicSchedule.findIndex((s) => s.stepId === activeStepId);
+    const currentStepIndex = foundIdx >= 0 ? foundIdx : 0;
+    const currentStep = dynamicSchedule[currentStepIndex] ?? {
+      stepId: '2' as const,
+      roleId: 'Werewolf',
+      labelVi: 'Bầy Ma Sói',
+    };
+
     const nightActionType: NightActionType | null =
       nightMode === 'active_seer'
         ? 'seer_peek'
@@ -131,19 +142,9 @@ export default function PreviewPage() {
       serverNow: now,
       myInitialRoleId: curtainRoleId,
       night: {
-        schedule: [
-          { stepId: '1', roleId: 'Doppelgänger', labelVi: 'Kẻ Nhân Bản' },
-          { stepId: '2', roleId: 'Werewolf', labelVi: 'Bầy Ma Sói' },
-          { stepId: '5', roleId: 'Seer', labelVi: 'Tiên Tri' },
-          { stepId: '6', roleId: 'Robber', labelVi: 'Đạo Tặc' },
-          { stepId: '7', roleId: 'Troublemaker', labelVi: 'Kẻ Phá Rối' },
-          { stepId: '9', roleId: 'Insomniac', labelVi: 'Kẻ Mất Ngủ' },
-        ],
-        currentStepIndex: nightMode === 'active_robber' ? 3 : 2,
-        currentStep:
-          nightMode === 'active_robber'
-            ? { stepId: '6', roleId: 'Robber', labelVi: 'Đạo Tặc' }
-            : { stepId: '5', roleId: 'Seer', labelVi: 'Tiên Tri' },
+        schedule: dynamicSchedule,
+        currentStepIndex,
+        currentStep,
         isMyTurn: nightMode !== 'sleep',
         myActionType: nightActionType,
         myPromptVi:

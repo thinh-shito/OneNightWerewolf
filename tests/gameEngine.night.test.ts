@@ -28,7 +28,7 @@ function createCustomState(
     centerCards: fullCenter,
     doppelgangerPlayerId,
     doppelgangerCopiedRoleId: null,
-    schedule: buildNightSchedule(selectedDeck),
+    schedule: buildNightSchedule(Object.values(assignments)),
     currentStepIndex: -1,
     stepResults: {},
     witchPendingPeek: {},
@@ -230,5 +230,14 @@ describe('gameEngine - Night Phase', () => {
     resolveStepTimeout(state, () => 0.99); // picks centerIndex 2 (Tanner)
     expect(state.currentCards.p3).toBe('Tanner');
     expect(state.centerCards[2]).toBe('Drunk');
+  });
+
+  it('excludes undealt center roles from the night schedule', () => {
+    // Only Werewolf, Seer, Villager are dealt; Robber, Troublemaker, Insomniac are in center
+    const state = createCustomState(
+      { p1: 'Werewolf', p2: 'Seer', p3: 'Villager' },
+      ['Robber', 'Troublemaker', 'Insomniac']
+    );
+    expect(state.schedule.map((s) => s.stepId)).toEqual(['2', '5']);
   });
 });
