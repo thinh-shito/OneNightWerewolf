@@ -39,7 +39,7 @@ export function RoleCard({
 }: RoleCardProps) {
   const role = roleId ? getRoleById(roleId) : null;
   const theme = role ? ARCHETYPE_THEMES[role.subArchetype] : null;
-  const imgWidth = size === 'xs' || size === 'sm' ? 240 : size === 'md' ? 480 : 560;
+  const imgWidth = size === 'xs' || size === 'sm' ? 240 : size === 'md' ? 480 : 720;
 
   return (
     <motion.div
@@ -83,40 +83,65 @@ export function RoleCard({
         <div
           className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 bg-gradient-to-b ${theme.gradientClass} ${theme.borderClass}`}
         >
-          {/* Inner gilded ornamental frame */}
-          <div className="pointer-events-none absolute inset-1.5 z-10 rounded-xl border border-amber-200/25" />
-
-          {/* Subtle radial spotlight behind transparent character illustration */}
+          {/* Subtle radial backlight spotlight behind character */}
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 z-0"
             style={{
-              background: `radial-gradient(circle at 50% 40%, ${theme.glowColor}, transparent 68%)`,
+              background: `radial-gradient(circle at 50% 42%, ${theme.glowColor}, transparent 65%)`,
             }}
           />
 
-          {/* Top faction badge */}
-          <div className="relative z-20 flex items-center justify-center px-2.5 pt-2.5">
+          {/* Inner gilded ornamental frame expanded close to card edges */}
+          <div className="pointer-events-none absolute inset-1 z-10 rounded-[14px] border border-amber-200/30 shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]" />
+
+          {/* Top faction badge — subtle floating pill at top edge */}
+          <div className="pointer-events-none absolute inset-x-0 top-1.5 z-30 flex items-center justify-center px-2">
             <span
-              className={`truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ${theme.badgeClass}`}
+              className={`truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${theme.badgeClass}`}
             >
               {size === 'xs' ? FACTION_LABELS_VI[role.faction].replace('Phe ', '') : theme.labelVi}
             </span>
           </div>
 
-          {/* Transparent character cutout */}
-          <div className="relative z-10 flex flex-1 items-center justify-center px-2 pt-1 pb-6">
-            <img
+          {/* Transparent character cutout — full head-to-toe visible, floating in front of inner frame */}
+          <div
+            className={`relative z-20 flex flex-1 items-center justify-center ${
+              size === 'lg' ? 'px-2 pt-7 pb-3' : 'px-1.5 pt-6 pb-2'
+            }`}
+          >
+            {/* Grounded soft aura behind character silhouette */}
+            <div
+              className="pointer-events-none absolute h-3/4 w-3/4 rounded-full blur-2xl opacity-55"
+              style={{ background: theme.glowColor }}
+            />
+            <motion.img
               src={getRoleImageUrl(role.id, imgWidth)}
               alt={role.nameVi}
               draggable={false}
-              className="max-h-full max-w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
+              animate={
+                size === 'lg'
+                  ? { y: [0, -3, 0] }
+                  : undefined
+              }
+              transition={
+                size === 'lg'
+                  ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' }
+                  : undefined
+              }
+              className={`relative z-20 max-h-full max-w-full object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.92)] drop-shadow-[0_0_12px_rgba(255,232,175,0.18)] ${
+                size === 'lg'
+                  ? 'scale-[1.12]'
+                  : size === 'md'
+                  ? 'scale-[1.08]'
+                  : 'scale-[1.04]'
+              }`}
             />
           </div>
 
-          {/* Bottom velvet scrim with Playfair Display title & full readable ability */}
+          {/* Bottom velvet scrim with Playfair Display title & optional full readable ability */}
           <div
-            className={`relative z-20 bg-gradient-to-t from-black/95 via-black/88 to-transparent px-3 pt-7 pb-3 text-center ${
-              showDescription ? '-mt-16 max-h-[54%] overflow-y-auto' : '-mt-10'
+            className={`relative z-30 bg-gradient-to-t from-black/95 via-black/82 to-transparent px-3 pt-7 pb-2.5 text-center ${
+              showDescription ? '-mt-16 max-h-[54%] overflow-y-auto' : '-mt-12'
             }`}
           >
             <h3

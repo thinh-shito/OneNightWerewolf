@@ -46,10 +46,10 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
     );
   }
 
-  const getOpenY = () => -((containerRef.current?.clientHeight ?? 350) - 36);
+  const getOpenY = () => -((containerRef.current?.clientHeight ?? 400) - 36);
 
-  // Motion-linked reveals: show role description ONLY when curtain is pulled up
-  const cardScale = useTransform(y, [-280, 0], [1, 0.96]);
+  // Motion-linked reveals: card gently scales up & description fades in as curtain lifts
+  const cardScale = useTransform(y, [-320, 0], [1.04, 0.94]);
   const openPromptOpacity = useTransform(y, [-80, 0], [0, 1]);
   const descOpacity = useTransform(y, [-220, -60], [1, 0]);
   const descTranslateY = useTransform(y, [-220, -60], [0, 10]);
@@ -107,7 +107,7 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
       <div className="my-2 flex w-full flex-col items-center">
         <div
           ref={containerRef}
-          className="relative aspect-[3/4] w-[256px] overflow-hidden rounded-2xl border-2 border-amber-300/50 bg-[#09090B] shadow-[0_20px_55px_rgba(0,0,0,0.85)] sm:w-[280px]"
+          className="relative aspect-[3/4] w-[310px] overflow-hidden rounded-2xl border-2 border-amber-300/55 bg-[#09090B] shadow-[0_24px_65px_rgba(0,0,0,0.9)] sm:w-[344px]"
         >
           {/* Underlying Pure Role Card (allows downward swipe anywhere when open) */}
           <motion.div
@@ -136,7 +136,7 @@ export function CurtainReveal({ view, onConfirm }: CurtainRevealProps) {
           {/* Draggable Purdah Curtain Overlay */}
           <motion.div
             drag="y"
-            dragConstraints={{ top: -350, bottom: 0 }}
+            dragConstraints={{ top: -430, bottom: 0 }}
             dragElastic={0.05}
             style={{ y, touchAction: 'none' }}
             onDragEnd={handleDragEnd}
