@@ -44,9 +44,6 @@ export function EndgameSummary({ view, onPlayAgain }: EndgameSummaryProps) {
 
   if (!endgame) return null;
 
-  const getPlayerName = (id: string | null) =>
-    id ? view.players.find((p) => p.id === id)?.name ?? id : 'Không bỏ phiếu';
-
   return (
     <div className="moonlit-bg min-h-dvh w-full px-4 py-5 pb-28">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -98,8 +95,7 @@ export function EndgameSummary({ view, onPlayAgain }: EndgameSummaryProps) {
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-amber-200/75">
-                      Nhận <strong>{p.votesReceived}</strong> phiếu · Vote:{' '}
-                      <strong>{getPlayerName(p.votedForId)}</strong>
+                      Nhận <strong>{p.votesReceived}</strong> phiếu
                     </p>
                   </div>
 
