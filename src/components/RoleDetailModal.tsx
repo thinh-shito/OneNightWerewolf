@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { FACTION_LABELS_VI, getRoleById } from '@/shared/roles.registry';
+import { ARCHETYPE_THEMES, FACTION_LABELS_VI, getRoleById } from '@/shared/roles.registry';
 import { RoleCard } from './RoleCard';
 
 interface RoleDetailModalProps {
@@ -12,10 +12,11 @@ interface RoleDetailModalProps {
 
 export function RoleDetailModal({ roleId, onClose }: RoleDetailModalProps) {
   const role = roleId ? getRoleById(roleId) : null;
+  const theme = role ? ARCHETYPE_THEMES[role.subArchetype] : null;
 
   return (
     <AnimatePresence>
-      {role && (
+      {role && theme && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -34,16 +35,19 @@ export function RoleDetailModal({ roleId, onClose }: RoleDetailModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Đóng"
-              className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full border border-amber-200/20 bg-black/50 text-amber-100 transition hover:bg-amber-500/20"
+              className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-amber-200/20 bg-black/50 text-amber-100 transition hover:bg-amber-500/20"
             >
               <X className="h-5 w-5" />
             </button>
 
             <div className="flex flex-col items-center">
-              <RoleCard roleId={role.id} size="lg" />
+              <RoleCard roleId={role.id} size="lg" showFactionBadge />
               <div className="mt-4 w-full space-y-2.5 text-center">
+                <h2 className="font-display text-2xl font-bold text-amber-50">{role.nameVi}</h2>
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-                  <span className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 font-semibold text-amber-200">
+                  <span
+                    className={`rounded-full border px-3 py-1 font-semibold ${theme.badgeClass}`}
+                  >
                     {FACTION_LABELS_VI[role.faction]}
                   </span>
                   {role.stepCopies === 2 && (

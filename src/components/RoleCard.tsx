@@ -14,6 +14,7 @@ export interface RoleCardProps {
   faceDown?: boolean;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   showDescription?: boolean;
+  showFactionBadge?: boolean;
   badgeText?: string;
   selected?: boolean;
   onClick?: () => void;
@@ -32,6 +33,7 @@ export function RoleCard({
   faceDown = false,
   size = 'md',
   showDescription = false,
+  showFactionBadge = false,
   badgeText,
   selected = false,
   onClick,
@@ -94,19 +96,33 @@ export function RoleCard({
           {/* Inner gilded ornamental frame expanded close to card edges */}
           <div className="pointer-events-none absolute inset-1 z-10 rounded-[14px] border border-amber-200/30 shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]" />
 
-          {/* Top faction badge — subtle floating pill at top edge */}
-          <div className="pointer-events-none absolute inset-x-0 top-1.5 z-30 flex items-center justify-center px-2">
-            <span
-              className={`truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${theme.badgeClass}`}
-            >
-              {size === 'xs' ? FACTION_LABELS_VI[role.faction].replace('Phe ', '') : theme.labelVi}
-            </span>
-          </div>
+          {/* Optional top faction badge (hidden by default so cards cleanly show character + name) */}
+          {showFactionBadge && (
+            <div className="pointer-events-none absolute inset-x-0 top-1.5 z-30 flex items-center justify-center px-2">
+              <span
+                className={`truncate rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${theme.badgeClass}`}
+              >
+                {size === 'xs'
+                  ? FACTION_LABELS_VI[role.faction].replace('Phe ', '')
+                  : theme.labelVi}
+              </span>
+            </div>
+          )}
 
-          {/* Transparent character cutout — full head-to-toe visible, floating in front of inner frame */}
+          {/* Transparent character cutout — min-h-0 ensures tall artwork never pushes the bottom title out */}
           <div
-            className={`relative z-20 flex flex-1 items-center justify-center ${
-              size === 'lg' ? 'px-2 pt-7 pb-3' : 'px-1.5 pt-6 pb-2'
+            className={`relative z-20 flex min-h-0 flex-1 items-center justify-center ${
+              size === 'lg'
+                ? showFactionBadge
+                  ? 'px-2 pt-7 pb-12'
+                  : 'px-2 pt-3 pb-12'
+                : size === 'md'
+                ? showFactionBadge
+                  ? 'px-1.5 pt-6 pb-10'
+                  : 'px-1.5 pt-2.5 pb-10'
+                : showFactionBadge
+                ? 'px-1.5 pt-6 pb-8'
+                : 'px-1.5 pt-2 pb-8'
             }`}
           >
             {/* Grounded soft aura behind character silhouette */}
@@ -138,10 +154,10 @@ export function RoleCard({
             />
           </div>
 
-          {/* Bottom velvet scrim with Playfair Display title & optional full readable ability */}
+          {/* Bottom velvet scrim pinned inside card — character name is always visible */}
           <div
-            className={`relative z-30 bg-gradient-to-t from-black/95 via-black/82 to-transparent px-3 pt-7 pb-2.5 text-center ${
-              showDescription ? '-mt-16 max-h-[54%] overflow-y-auto' : '-mt-12'
+            className={`absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/82 to-transparent px-2.5 pt-7 pb-2 text-center ${
+              showDescription ? 'max-h-[56%] overflow-y-auto' : ''
             }`}
           >
             <h3
@@ -149,10 +165,10 @@ export function RoleCard({
                 size === 'lg'
                   ? 'text-2xl sm:text-3xl'
                   : size === 'md'
-                  ? 'text-lg sm:text-xl'
+                  ? 'text-base sm:text-lg'
                   : size === 'sm'
-                  ? 'text-sm'
-                  : 'text-xs'
+                  ? 'text-xs sm:text-sm'
+                  : 'text-[11px]'
               }`}
             >
               {role.nameVi}
