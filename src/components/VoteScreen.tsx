@@ -40,29 +40,27 @@ export function VoteScreen({ view, onCastVote, onForceFinishVoting }: VoteScreen
           </div>
         ) : (
           <>
-            {/* Single-Column Stacked Player List (handles long names cleanly) */}
+            {/* Single-Column Stacked Player List (only other players, handles long names cleanly) */}
             <div className="w-full overflow-hidden rounded-2xl border border-white/15 bg-zinc-900/90 divide-y divide-white/10 shadow-xl">
-              {view.players.map((p) => {
-                const isSelf = p.id === view.myPlayerId;
-                const isSelected = view.myVoteTargetId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    disabled={isSelf}
-                    onClick={() => onCastVote(p.id)}
-                    className={`flex min-h-13 w-full items-center justify-center px-4 text-base font-semibold transition ${
-                      isSelf
-                        ? 'cursor-not-allowed bg-white/10 text-zinc-400'
-                        : isSelected
-                        ? 'bg-sky-600/85 text-white shadow-inner'
-                        : 'bg-transparent text-amber-50 hover:bg-white/10 active:bg-white/15'
-                    }`}
-                  >
-                    <span className="truncate">{p.name}</span>
-                  </button>
-                );
-              })}
+              {view.players
+                .filter((p) => p.id !== view.myPlayerId)
+                .map((p) => {
+                  const isSelected = view.myVoteTargetId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onCastVote(p.id)}
+                      className={`flex min-h-13 w-full items-center justify-center px-4 text-base font-semibold transition ${
+                        isSelected
+                          ? 'bg-sky-600/85 text-white shadow-inner'
+                          : 'bg-transparent text-amber-50 hover:bg-white/10 active:bg-white/15'
+                      }`}
+                    >
+                      <span className="truncate">{p.name}</span>
+                    </button>
+                  );
+                })}
             </div>
 
             {/* Concise Voting Rules & Tie Tip */}
