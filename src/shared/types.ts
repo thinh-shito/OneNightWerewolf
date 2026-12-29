@@ -226,21 +226,40 @@ export interface JoinRoomResponseData {
   roomCode: string;
   playerId: string;
   sessionToken: string;
+  playerName?: string;
   isSpectator?: boolean;
+  reclaimed?: boolean;
+}
+
+export interface ActiveSessionCheckData {
+  roomCode: string;
+  playerName: string;
+  phase: GamePhase;
+  isSpectator: boolean;
 }
 
 export interface ClientToServerEvents {
   'room:create': (
-    payload: { playerName: string },
+    payload: { playerName: string; deviceId?: string },
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
   ) => void;
   'room:join': (
-    payload: { roomCode: string; playerName: string; asSpectator?: boolean },
+    payload: {
+      roomCode: string;
+      playerName: string;
+      asSpectator?: boolean;
+      sessionToken?: string;
+      deviceId?: string;
+    },
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
   ) => void;
   'room:reconnect': (
-    payload: { roomCode: string; sessionToken: string },
+    payload: { roomCode: string; sessionToken?: string; deviceId?: string },
     cb: (res: ActionResponse<JoinRoomResponseData>) => void
+  ) => void;
+  'room:check_session': (
+    payload: { roomCode: string; sessionToken?: string; deviceId?: string },
+    cb: (res: ActionResponse<ActiveSessionCheckData>) => void
   ) => void;
   'room:leave': (cb?: (res: ActionResponse) => void) => void;
   'room:add_bot': (cb?: (res: ActionResponse) => void) => void;

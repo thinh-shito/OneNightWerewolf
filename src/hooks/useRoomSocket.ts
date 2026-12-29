@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type {
   ActionResponse,
+  ActiveSessionCheckData,
   ClientGameView,
   ClientToServerEvents,
   JoinRoomResponseData,
@@ -21,15 +22,36 @@ export interface StoredSession {
   playerName?: string;
 }
 
+const DEVICE_ID_KEY = 'onuw_device_id';
+const ACTIVE_SESSION_KEY = 'onuw_active_session';
+
+export function getOrCreateDeviceId(): string {
+  if (typeof window === 'undefined') return '';
+  let id = localStorage.getItem(DEVICE_ID_KEY);
+  if (!id) {
+    id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(DEVICE_ID_KEY, id);
+  }
+  return id;
+}
+
 export function getSessionStorageKey(roomCode: string): string {
   return `onuw_session_${roomCode.toUpperCase()}`;
 }
 
 export function saveRoomSession(session: StoredSession): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(getSessionStorageKey(session.roomCode), JSON.stringify(session));
-  if (session.playerName) {
-    localStorage.setItem('onuw_last_player_name', session.playerName);
+  const normalized: StoredSession = {
+    ...session,
+    roomCode: session.roomCode.toUpperCase(),
+  };
+  localStorage.setItem(getSessionStorageKey(normalized.roomCode), JSON.stringify(normalized));
+  localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(normalized));
+  if (normalized.playerName) {
+    localStorage.setItem('onuw_last_player_name', normalized.playerName);
   }
 }
 
@@ -44,9 +66,30 @@ export function loadRoomSession(roomCode: string): StoredSession | null {
   }
 }
 
+export function loadActiveSession(): StoredSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredSession;
+  } catch {
+    return null;
+  }
+}
+
+export function clearActiveSession(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(ACTIVE_SESSION_KEY);
+}
+
 export function clearRoomSession(roomCode: string): void {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(getSessionStorageKey(roomCode));
+  const upper = roomCode.toUpperCase();
+  localStorage.removeItem(getSessionStorageKey(upper));
+  const active = loadActiveSession();
+  if (active && active.roomCode.toUpperCase() === upper) {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  }
 }
 
 export function getLastPlayerName(): string {
@@ -100,7 +143,8 @@ export function useRoomSocket(roomCode?: string) {
     const attemptReconnect = () => {
       if (!roomCode) return;
       const stored = loadRoomSession(roomCode);
-      if (!stored) {
+      const deviceId = getOrCreateDeviceId();
+      if (!stored && !deviceId) {
         setReconnecting(false);
         setNeedsJoin(true);
         return;
@@ -108,13 +152,23 @@ export function useRoomSocket(roomCode?: string) {
       setReconnecting(true);
       socket.emit(
         'room:reconnect',
-        { roomCode: roomCode.toUpperCase(), sessionToken: stored.sessionToken },
+        {
+          roomCode: roomCode.toUpperCase(),
+          sessionToken: stored?.sessionToken,
+          deviceId: deviceId || undefined,
+        },
         (res) => {
           setReconnecting(false);
           if (res.ok && res.data) {
+            saveRoomSession({
+              roomCode: res.data.roomCode,
+              playerId: res.data.playerId,
+              sessionToken: res.data.sessionToken,
+              playerName: res.data.playerName ?? stored?.playerName,
+            });
             setNeedsJoin(false);
           } else {
-            clearRoomSession(roomCode);
+            if (stored) clearRoomSession(roomCode);
             setNeedsJoin(true);
           }
         }
@@ -168,9 +222,10 @@ export function useRoomSocket(roomCode?: string) {
           resolve({ ok: false, errorVi: 'Chưa kết nối máy chủ.' });
           return;
         }
-        socketRef.current.emit('room:create', { playerName }, (res) => {
+        const deviceId = getOrCreateDeviceId();
+        socketRef.current.emit('room:create', { playerName, deviceId: deviceId || undefined }, (res) => {
           if (res.ok && res.data) {
-            saveRoomSession({ ...res.data, playerName });
+            saveRoomSession({ ...res.data, playerName: res.data.playerName ?? playerName });
           }
           resolve(res);
         });
@@ -189,16 +244,52 @@ export function useRoomSocket(roomCode?: string) {
           resolve({ ok: false, errorVi: 'Chưa kết nối máy chủ.' });
           return;
         }
+        const cleanCode = code.toUpperCase();
+        const stored = loadRoomSession(cleanCode);
+        const deviceId = getOrCreateDeviceId();
         socketRef.current.emit(
           'room:join',
-          { roomCode: code.toUpperCase(), playerName, asSpectator },
+          {
+            roomCode: cleanCode,
+            playerName,
+            asSpectator,
+            sessionToken: stored?.sessionToken,
+            deviceId: deviceId || undefined,
+          },
           (res) => {
             if (res.ok && res.data) {
-              saveRoomSession({ ...res.data, playerName });
+              saveRoomSession({
+                ...res.data,
+                playerName: res.data.playerName ?? playerName,
+              });
               setNeedsJoin(false);
             }
             resolve(res);
           }
+        );
+      }),
+    []
+  );
+
+  const checkSession = useCallback(
+    (
+      code: string,
+      sessionToken?: string
+    ): Promise<ActionResponse<ActiveSessionCheckData>> =>
+      new Promise((resolve) => {
+        if (!socketRef.current) {
+          resolve({ ok: false });
+          return;
+        }
+        const deviceId = getOrCreateDeviceId();
+        socketRef.current.emit(
+          'room:check_session',
+          {
+            roomCode: code.toUpperCase(),
+            sessionToken,
+            deviceId: deviceId || undefined,
+          },
+          (res) => resolve(res)
         );
       }),
     []
@@ -279,6 +370,7 @@ export function useRoomSocket(roomCode?: string) {
     reconnecting,
     createRoom,
     joinRoom,
+    checkSession,
     leaveRoom,
     addBot,
     cancelGame,

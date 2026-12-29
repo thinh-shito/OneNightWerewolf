@@ -30,6 +30,7 @@ export interface ServerPlayer {
   id: string;
   name: string;
   sessionToken: string;
+  deviceId?: string;
   socketId: string | null;
   isBot?: boolean;
   isConnected: boolean;
@@ -44,6 +45,7 @@ export interface ServerSpectator {
   id: string;
   name: string;
   sessionToken: string;
+  deviceId?: string;
   socketId: string | null;
   isConnected: boolean;
   joinedAt: number;
@@ -110,7 +112,8 @@ export class RoomManager {
   createRoom(
     playerName: string,
     socketId: string | null,
-    now: number = Date.now()
+    now: number = Date.now(),
+    deviceId?: string
   ): { room: ServerRoom; player: ServerPlayer } {
     const cleanName = playerName.trim().slice(0, 24);
     if (!cleanName) {
@@ -122,6 +125,7 @@ export class RoomManager {
       id: crypto.randomUUID(),
       name: cleanName,
       sessionToken: crypto.randomUUID(),
+      deviceId,
       socketId,
       isConnected: true,
       joinedAt: now,
@@ -156,18 +160,74 @@ export class RoomManager {
     return { room, player };
   }
 
+  private bindPlayerSocket(
+    room: ServerRoom,
+    player: ServerPlayer,
+    socketId: string | null,
+    now: number,
+    deviceId?: string
+  ): void {
+    if (player.disconnectTimer) {
+      clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = undefined;
+    }
+    if (player.socketId) {
+      this.socketIndex.delete(player.socketId);
+    }
+    player.socketId = socketId;
+    player.isConnected = true;
+    if (deviceId && !player.deviceId) {
+      player.deviceId = deviceId;
+    }
+    this.touch(room, now);
+    if (socketId) {
+      this.socketIndex.set(socketId, {
+        roomCode: room.roomCode,
+        playerId: player.id,
+        isSpectator: false,
+      });
+    }
+  }
+
+  private bindSpectatorSocket(
+    room: ServerRoom,
+    spectator: ServerSpectator,
+    socketId: string | null,
+    now: number,
+    deviceId?: string
+  ): void {
+    if (spectator.socketId) {
+      this.socketIndex.delete(spectator.socketId);
+    }
+    spectator.socketId = socketId;
+    spectator.isConnected = true;
+    if (deviceId && !spectator.deviceId) {
+      spectator.deviceId = deviceId;
+    }
+    this.touch(room, now);
+    if (socketId) {
+      this.socketIndex.set(socketId, {
+        roomCode: room.roomCode,
+        playerId: spectator.id,
+        isSpectator: true,
+      });
+    }
+  }
+
   joinRoom(
     roomCode: string,
     playerName: string,
     socketId: string | null,
     now: number = Date.now(),
-    asSpectator: boolean = false
+    asSpectator: boolean = false,
+    identity?: { sessionToken?: string; deviceId?: string }
   ): {
     ok: boolean;
     errorVi?: string;
     room?: ServerRoom;
     player?: ServerPlayer;
     spectator?: ServerSpectator;
+    reclaimed?: boolean;
   } {
     const room = this.getRoom(roomCode);
     if (!room) {
@@ -179,9 +239,44 @@ export class RoomManager {
       return { ok: false, errorVi: 'Vui lòng nhập tên hiển thị.' };
     }
 
+    const lowerName = cleanName.toLowerCase();
+    const sessionToken = identity?.sessionToken;
+    const deviceId = identity?.deviceId;
+
+    // 1. Reclaim existing seat if the same device or sessionToken is returning
+    const existingPlayer =
+      (sessionToken ? room.players.find((p) => p.sessionToken === sessionToken) : undefined) ??
+      (deviceId
+        ? room.players.find(
+            (p) =>
+              p.deviceId === deviceId &&
+              (p.name.toLowerCase() === lowerName || !p.isConnected)
+          )
+        : undefined);
+
+    if (existingPlayer) {
+      this.bindPlayerSocket(room, existingPlayer, socketId, now, deviceId);
+      return { ok: true, room, player: existingPlayer, reclaimed: true };
+    }
+
+    const existingSpectator =
+      (sessionToken ? room.spectators.find((s) => s.sessionToken === sessionToken) : undefined) ??
+      (deviceId
+        ? room.spectators.find(
+            (s) =>
+              s.deviceId === deviceId &&
+              (s.name.toLowerCase() === lowerName || !s.isConnected)
+          )
+        : undefined);
+
+    if (existingSpectator) {
+      this.bindSpectatorSocket(room, existingSpectator, socketId, now, deviceId);
+      return { ok: true, room, spectator: existingSpectator, reclaimed: true };
+    }
+
     const duplicate =
-      room.players.some((p) => p.name.toLowerCase() === cleanName.toLowerCase()) ||
-      room.spectators.some((s) => s.name.toLowerCase() === cleanName.toLowerCase());
+      room.players.some((p) => p.name.toLowerCase() === lowerName) ||
+      room.spectators.some((s) => s.name.toLowerCase() === lowerName);
     if (duplicate) {
       return { ok: false, errorVi: 'Tên này đã có người dùng trong phòng, hãy chọn tên khác.' };
     }
@@ -191,6 +286,7 @@ export class RoomManager {
         id: crypto.randomUUID(),
         name: cleanName,
         sessionToken: crypto.randomUUID(),
+        deviceId,
         socketId,
         isConnected: true,
         joinedAt: now,
@@ -224,6 +320,7 @@ export class RoomManager {
       id: crypto.randomUUID(),
       name: cleanName,
       sessionToken: crypto.randomUUID(),
+      deviceId,
       socketId,
       isConnected: true,
       joinedAt: now,
@@ -249,11 +346,44 @@ export class RoomManager {
     return { ok: true, room, player };
   }
 
+  checkSession(
+    roomCode: string,
+    sessionToken?: string,
+    deviceId?: string
+  ): {
+    ok: boolean;
+    room?: ServerRoom;
+    player?: ServerPlayer;
+    spectator?: ServerSpectator;
+  } {
+    const room = this.getRoom(roomCode);
+    if (!room) return { ok: false };
+
+    if (sessionToken) {
+      const player = room.players.find((p) => p.sessionToken === sessionToken);
+      if (player) return { ok: true, room, player };
+      const spectator = room.spectators.find((s) => s.sessionToken === sessionToken);
+      if (spectator) return { ok: true, room, spectator };
+    }
+
+    if (deviceId) {
+      const matchingPlayers = room.players.filter((p) => p.deviceId === deviceId);
+      const matchingSpecs = room.spectators.filter((s) => s.deviceId === deviceId);
+      if (matchingPlayers.length + matchingSpecs.length === 1) {
+        if (matchingPlayers[0]) return { ok: true, room, player: matchingPlayers[0] };
+        if (matchingSpecs[0]) return { ok: true, room, spectator: matchingSpecs[0] };
+      }
+    }
+
+    return { ok: false };
+  }
+
   reconnectPlayer(
     roomCode: string,
-    sessionToken: string,
+    sessionToken: string | undefined,
     socketId: string | null,
-    now: number = Date.now()
+    now: number = Date.now(),
+    deviceId?: string
   ): {
     ok: boolean;
     errorVi?: string;
@@ -265,46 +395,15 @@ export class RoomManager {
     if (!room) {
       return { ok: false, errorVi: 'Phòng không còn tồn tại.' };
     }
-    const player = room.players.find((p) => p.sessionToken === sessionToken);
-    if (player) {
-      if (player.disconnectTimer) {
-        clearTimeout(player.disconnectTimer);
-        player.disconnectTimer = undefined;
-      }
-      if (player.socketId) {
-        this.socketIndex.delete(player.socketId);
-      }
 
-      player.socketId = socketId;
-      player.isConnected = true;
-      this.touch(room, now);
-      if (socketId) {
-        this.socketIndex.set(socketId, {
-          roomCode: room.roomCode,
-          playerId: player.id,
-          isSpectator: false,
-        });
-      }
-
-      return { ok: true, room, player };
+    const found = this.checkSession(roomCode, sessionToken, deviceId);
+    if (found.ok && found.player) {
+      this.bindPlayerSocket(room, found.player, socketId, now, deviceId);
+      return { ok: true, room, player: found.player };
     }
-
-    const spectator = room.spectators.find((s) => s.sessionToken === sessionToken);
-    if (spectator) {
-      if (spectator.socketId) {
-        this.socketIndex.delete(spectator.socketId);
-      }
-      spectator.socketId = socketId;
-      spectator.isConnected = true;
-      this.touch(room, now);
-      if (socketId) {
-        this.socketIndex.set(socketId, {
-          roomCode: room.roomCode,
-          playerId: spectator.id,
-          isSpectator: true,
-        });
-      }
-      return { ok: true, room, spectator };
+    if (found.ok && found.spectator) {
+      this.bindSpectatorSocket(room, found.spectator, socketId, now, deviceId);
+      return { ok: true, room, spectator: found.spectator };
     }
 
     return { ok: false, errorVi: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' };
@@ -780,6 +879,7 @@ export class RoomManager {
         id: player.id,
         name: player.name,
         sessionToken: player.sessionToken,
+        deviceId: player.deviceId,
         socketId: player.socketId,
         isConnected: player.isConnected,
         joinedAt: player.joinedAt,
@@ -835,6 +935,7 @@ export class RoomManager {
       id: spec.id,
       name: spec.name,
       sessionToken: spec.sessionToken,
+      deviceId: spec.deviceId,
       socketId: spec.socketId,
       isConnected: spec.isConnected,
       joinedAt: spec.joinedAt,

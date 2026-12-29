@@ -118,6 +118,49 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(room.spectators).toHaveLength(0);
   });
 
+  it('reclaims existing seat seamlessly when the same device rejoins via room:join (Lobby & mid-game) and blocks other devices', () => {
+    const rm = new RoomManager();
+    const { room, player: host } = rm.createRoom('An', 's1', 1000, 'dev-an');
+    const p2Res = rm.joinRoom(room.roomCode, 'Binh', 's2', 2000, false, { deviceId: 'dev-binh' });
+    const p3Res = rm.joinRoom(room.roomCode, 'Chi', 's3', 3000, false, { deviceId: 'dev-chi' });
+    expect(p2Res.ok && p3Res.ok).toBe(true);
+
+    // Different device with same name is rejected
+    const imposter = rm.joinRoom(room.roomCode, 'Binh', 's-imp', 3500, false, {
+      deviceId: 'dev-other',
+    });
+    expect(imposter.ok).toBe(false);
+
+    // Start game so room is mid-game (CURTAIN_PEEK)
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+
+    // Binh navigates away (disconnects) and returns via HomePage "Tham Gia Phòng" (room:join) with same deviceId
+    rm.markDisconnected('s2');
+    expect(room.players.find((p) => p.id === p2Res.player!.id)!.isConnected).toBe(false);
+
+    const reclaim = rm.joinRoom(room.roomCode, 'Binh', 's2-new', 4000, false, {
+      deviceId: 'dev-binh',
+    });
+    expect(reclaim.ok).toBe(true);
+    expect(reclaim.reclaimed).toBe(true);
+    expect(reclaim.player?.id).toBe(p2Res.player!.id);
+    expect(reclaim.player?.isConnected).toBe(true);
+    expect(room.players).toHaveLength(3);
+
+    // Direct /room/[code] reconnect with deviceId fallback (even without sessionToken)
+    rm.markDisconnected('s2-new');
+    const fallbackRecon = rm.reconnectPlayer(room.roomCode, undefined, 's2-third', 5000, 'dev-binh');
+    expect(fallbackRecon.ok).toBe(true);
+    expect(fallbackRecon.player?.id).toBe(p2Res.player!.id);
+
+    // Anti-cheat: deviceId never leaks in projected view
+    const viewJson = JSON.stringify(rm.projectRoomForPlayer(room, host.id));
+    expect(viewJson).not.toContain('dev-an');
+    expect(viewJson).not.toContain('dev-binh');
+    expect(viewJson).not.toContain('dev-chi');
+  });
+
   it('allows Host to cancel an active match back to LOBBY and move AFK player to spectator and back', () => {
     const rm = new RoomManager();
     const { room, player: host } = rm.createRoom('Host', 's1');

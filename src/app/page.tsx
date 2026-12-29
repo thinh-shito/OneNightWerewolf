@@ -3,13 +3,19 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { DoorOpen, Eye, PlusCircle } from 'lucide-react';
-import { getLastPlayerName, useRoomSocket } from '@/hooks/useRoomSocket';
+import { DoorOpen, Eye, PlusCircle, RotateCcw, X } from 'lucide-react';
+import {
+  clearRoomSession,
+  getLastPlayerName,
+  loadActiveSession,
+  useRoomSocket,
+} from '@/hooks/useRoomSocket';
 import { getAssetImageUrl } from '@/shared/roles.registry';
+import type { ActiveSessionCheckData } from '@/shared/types';
 
 export default function HomePage() {
   const router = useRouter();
-  const { connected, createRoom, joinRoom } = useRoomSocket();
+  const { connected, createRoom, joinRoom, checkSession } = useRoomSocket();
 
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [asSpectator, setAsSpectator] = useState(false);
@@ -17,11 +23,34 @@ export default function HomePage() {
   const [roomCode, setRoomCode] = useState('');
   const [errorVi, setErrorVi] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [activeRoom, setActiveRoom] = useState<ActiveSessionCheckData | null>(null);
 
   useEffect(() => {
     const saved = getLastPlayerName();
     if (saved) setPlayerName(saved);
   }, []);
+
+  useEffect(() => {
+    if (!connected) return;
+    const stored = loadActiveSession();
+    if (!stored) return;
+    let cancelled = false;
+    checkSession(stored.roomCode, stored.sessionToken).then((res) => {
+      if (cancelled) return;
+      if (res.ok && res.data) {
+        setActiveRoom(res.data);
+        if (!playerName && res.data.playerName) {
+          setPlayerName(res.data.playerName);
+        }
+      } else {
+        clearRoomSession(stored.roomCode);
+        setActiveRoom(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, checkSession]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +112,39 @@ export default function HomePage() {
           transition={{ duration: 0.55, delay: 0.1 }}
           className="gilded-panel w-full max-w-md rounded-3xl p-6"
         >
+          {/* Active Room Resume Banner */}
+          {activeRoom && (
+            <div className="mb-4 rounded-2xl border border-emerald-400/45 bg-emerald-950/45 p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+                    Phiên chơi gần nhất vẫn đang hoạt động
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-amber-50">
+                    Phòng {activeRoom.roomCode} · {activeRoom.playerName}
+                    {activeRoom.isSpectator ? ' (Thính giả)' : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveRoom(null)}
+                  aria-label="Đóng thông báo quay lại phòng"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-amber-100/60 hover:bg-white/10 hover:text-amber-50"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(`/room/${activeRoom.roomCode}`)}
+                className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 shadow transition active:scale-[0.99]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Quay Lại Phòng {activeRoom.roomCode} Ngay
+              </button>
+            </div>
+          )}
+
           {/* Mode Tabs */}
           <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-black/45 p-1.5">
             <button

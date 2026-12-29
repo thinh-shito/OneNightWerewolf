@@ -109,9 +109,9 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       return { room, playerId: session.playerId };
     };
 
-    socket.on('room:create', ({ playerName }, cb) => {
+    socket.on('room:create', ({ playerName, deviceId }, cb) => {
       try {
-        const { room, player } = roomManager.createRoom(playerName, socket.id);
+        const { room, player } = roomManager.createRoom(playerName, socket.id, Date.now(), deviceId);
         socket.join(room.roomCode);
         cb({
           ok: true,
@@ -119,6 +119,7 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
             roomCode: room.roomCode,
             playerId: player.id,
             sessionToken: player.sessionToken,
+            playerName: player.name,
           },
         });
         broadcastRoomState(room);
@@ -127,8 +128,15 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       }
     });
 
-    socket.on('room:join', ({ roomCode, playerName, asSpectator }, cb) => {
-      const res = roomManager.joinRoom(roomCode, playerName, socket.id, Date.now(), Boolean(asSpectator));
+    socket.on('room:join', ({ roomCode, playerName, asSpectator, sessionToken, deviceId }, cb) => {
+      const res = roomManager.joinRoom(
+        roomCode,
+        playerName,
+        socket.id,
+        Date.now(),
+        Boolean(asSpectator),
+        { sessionToken, deviceId }
+      );
       if (!res.ok || !res.room || (!res.player && !res.spectator)) {
         cb({ ok: false, errorVi: res.errorVi ?? 'Không thể tham gia phòng.' });
         return;
@@ -142,19 +150,25 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
           roomCode: res.room.roomCode,
           playerId: member.id,
           sessionToken: member.sessionToken,
+          playerName: member.name,
           isSpectator,
+          reclaimed: Boolean(res.reclaimed),
         },
       });
       broadcastToast(
         res.room,
-        isSpectator ? `${member.name} đã vào làm Thính giả.` : `${member.name} đã vào phòng.`,
+        res.reclaimed
+          ? `${member.name} đã quay lại phòng.`
+          : isSpectator
+          ? `${member.name} đã vào làm Thính giả.`
+          : `${member.name} đã vào phòng.`,
         'info'
       );
       broadcastRoomState(res.room);
     });
 
-    socket.on('room:reconnect', ({ roomCode, sessionToken }, cb) => {
-      const res = roomManager.reconnectPlayer(roomCode, sessionToken, socket.id);
+    socket.on('room:reconnect', ({ roomCode, sessionToken, deviceId }, cb) => {
+      const res = roomManager.reconnectPlayer(roomCode, sessionToken, socket.id, Date.now(), deviceId);
       if (!res.ok || !res.room || (!res.player && !res.spectator)) {
         cb({ ok: false, errorVi: res.errorVi ?? 'Không thể khôi phục phiên.' });
         return;
@@ -167,10 +181,29 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
           roomCode: res.room.roomCode,
           playerId: member.id,
           sessionToken: member.sessionToken,
+          playerName: member.name,
           isSpectator: Boolean(res.spectator),
         },
       });
       broadcastRoomState(res.room);
+    });
+
+    socket.on('room:check_session', ({ roomCode, sessionToken, deviceId }, cb) => {
+      const res = roomManager.checkSession(roomCode, sessionToken, deviceId);
+      if (!res.ok || !res.room || (!res.player && !res.spectator)) {
+        cb({ ok: false });
+        return;
+      }
+      const member = res.player ?? res.spectator!;
+      cb({
+        ok: true,
+        data: {
+          roomCode: res.room.roomCode,
+          playerName: member.name,
+          phase: res.room.phase,
+          isSpectator: Boolean(res.spectator),
+        },
+      });
     });
 
     socket.on('room:leave', (cb) => {
