@@ -299,6 +299,7 @@ export interface ClientToServerEvents {
     payload: { targetPlayerId: string },
     cb?: (res: ActionResponse) => void
   ) => void;
+  'vote:force_finish': (cb?: (res: ActionResponse) => void) => void;
   'game:play_again': (cb?: (res: ActionResponse) => void) => void;
 }
 

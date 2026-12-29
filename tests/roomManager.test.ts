@@ -200,6 +200,18 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     const v3 = rm.handleCastVote(room, p3.id, p1.id);
     expect(v3.ok).toBe(true);
     expect(v3.allVoted).toBe(true);
+
+    // Host can force-finish voting when someone is permanently AFK/hung (their vote is not counted)
+    rm.startVotingPhase(room);
+    rm.handleCastVote(room, p1.id, p2.id);
+    rm.handleCastVote(room, p2.id, p1.id);
+    // Non-host rejected
+    expect(rm.forceFinishVoting(room, p2.id).ok).toBe(false);
+    // Host succeeds and p3's missing vote is ignored (votedForId === null)
+    expect(rm.forceFinishVoting(room, p1.id).ok).toBe(true);
+    expect(room.phase).toBe('ENDGAME');
+    const p3Reveal = room.endgame!.players.find((p) => p.playerId === p3.id)!;
+    expect(p3Reveal.votedForId).toBeNull();
   });
 
   it('allows Host to cancel an active match back to LOBBY and move AFK player to spectator and back', () => {

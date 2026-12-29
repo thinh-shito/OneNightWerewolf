@@ -358,6 +358,7 @@ export function useRoomSocket(roomCode?: string) {
     (targetPlayerId: string) => emitSimple('vote:cast', { targetPlayerId }),
     [emitSimple]
   );
+  const forceFinishVoting = useCallback(() => emitSimple('vote:force_finish'), [emitSimple]);
   const playAgain = useCallback(() => emitSimple('game:play_again'), [emitSimple]);
 
   return {
@@ -388,6 +389,7 @@ export function useRoomSocket(roomCode?: string) {
     toggleEarlyVote,
     sendChat,
     castVote,
+    forceFinishVoting,
     playAgain,
   };
 }

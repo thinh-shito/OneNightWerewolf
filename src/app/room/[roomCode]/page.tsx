@@ -46,6 +46,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     finishNightStep,
     toggleEarlyVote,
     castVote,
+    forceFinishVoting,
     playAgain,
   } = useRoomSocket(normalizedCode);
 
@@ -255,7 +256,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
             />
           )}
           {view.phase === 'VOTING' && (
-            <VoteScreen view={view} clockOffsetMs={clockOffsetMs} onCastVote={castVote} />
+            <VoteScreen
+              view={view}
+              clockOffsetMs={clockOffsetMs}
+              onCastVote={castVote}
+              onForceFinishVoting={forceFinishVoting}
+            />
           )}
           {view.phase === 'ENDGAME' && (
             <EndgameSummary view={view} onPlayAgain={playAgain} onLeave={handleLeave} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Eye } from 'lucide-react';
 import type { ClientGameView } from '@/shared/types';
 
@@ -7,9 +8,14 @@ interface VoteScreenProps {
   view: ClientGameView;
   clockOffsetMs?: number;
   onCastVote: (targetPlayerId: string) => void;
+  onForceFinishVoting?: () => void;
 }
 
-export function VoteScreen({ view, onCastVote }: VoteScreenProps) {
+export function VoteScreen({ view, onCastVote, onForceFinishVoting }: VoteScreenProps) {
+  const [confirmForce, setConfirmForce] = useState(false);
+  const me = view.players.find((p) => p.id === view.myPlayerId);
+  const isHost = Boolean(me?.isHost);
+
   return (
     <div className="moonlit-bg min-h-[calc(100dvh-64px)] w-full px-4 py-4 pb-10">
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 text-center">
@@ -70,6 +76,41 @@ export function VoteScreen({ view, onCastVote }: VoteScreenProps) {
                 Mẹo: Mọi người cùng bỏ phiếu cho người nằm ngay dưới tên mình trong danh sách.
               </p>
             </div>
+
+            {/* Host-only fallback when someone is AFK / hung */}
+            {isHost && onForceFinishVoting && (
+              <div className="w-full pt-1">
+                {!confirmForce ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmForce(true)}
+                    className="min-h-11 w-full rounded-2xl border border-amber-300/25 bg-black/40 px-4 text-xs font-semibold text-amber-200/80 transition hover:border-amber-300/50 hover:text-amber-100"
+                  >
+                    Có người treo máy? Chốt phiếu ngay (bỏ qua người chưa bầu)
+                  </button>
+                ) : (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmForce(false)}
+                      className="min-h-11 flex-1 rounded-2xl border border-white/15 bg-black/50 px-3 text-xs font-semibold text-amber-100/80"
+                    >
+                      Chờ thêm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmForce(false);
+                        onForceFinishVoting();
+                      }}
+                      className="min-h-11 flex-1 rounded-2xl border border-amber-400/60 bg-amber-500/25 px-3 text-xs font-bold text-amber-100"
+                    >
+                      Xác nhận chốt phiếu
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

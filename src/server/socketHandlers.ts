@@ -462,6 +462,18 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       broadcastRoomState(ctx.room);
     });
 
+    socket.on('vote:force_finish', (cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.forceFinishVoting(ctx.room, ctx.playerId);
+      cb?.(res);
+      if (res.ok) {
+        clearPhaseTimer(ctx.room);
+        broadcastToast(ctx.room, 'Chủ phòng đã chốt phiếu (bỏ qua người chưa bỏ phiếu).', 'warning');
+        broadcastRoomState(ctx.room);
+      }
+    });
+
     socket.on('game:play_again', (cb) => {
       const ctx = getActorRoom();
       if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });

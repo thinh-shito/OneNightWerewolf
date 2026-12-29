@@ -810,6 +810,21 @@ export class RoomManager {
     this.touch(room, now);
   }
 
+  forceFinishVoting(
+    room: ServerRoom,
+    actorId: string,
+    now: number = Date.now()
+  ): { ok: boolean; errorVi?: string } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền chốt phiếu sớm.' };
+    }
+    if (room.phase !== 'VOTING' || !room.game) {
+      return { ok: false, errorVi: 'Hiện không phải giai đoạn Bỏ Phiếu.' };
+    }
+    this.finishVotingToEndgame(room, now);
+    return { ok: true };
+  }
+
   playAgain(room: ServerRoom, actorId: string): { ok: boolean; errorVi?: string } {
     if (room.hostPlayerId !== actorId) {
       return { ok: false, errorVi: 'Chỉ Chủ phòng mới có thể bắt đầu ván mới.' };
