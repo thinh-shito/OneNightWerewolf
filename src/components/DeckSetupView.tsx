@@ -200,8 +200,8 @@ export function DeckSetupView({
         <div className="flex items-center gap-2 rounded-xl border border-red-400/40 bg-red-950/45 px-3 py-2 text-[11px] text-red-100">
           <Info className="h-4 w-4 shrink-0 text-red-300" />
           <span>
-            <strong>Sói Đầu Đàn</strong> tự động thêm <strong>1 lá Sói Trung Tâm</strong> úp giữa
-            bàn.
+            <strong>Sói Đầu Đàn</strong> tự động thêm <strong>1 lá Sói úp</strong> riêng (ngoài 3 lá
+            bài úp).
           </span>
         </div>
       )}

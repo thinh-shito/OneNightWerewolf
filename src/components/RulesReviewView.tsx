@@ -13,8 +13,8 @@ interface RulesReviewViewProps {
 const GAME_STEPS = [
   {
     icon: Sparkles,
-    title: '1. Nhận bài & 3 lá giữa bàn',
-    desc: 'Mỗi người nhận bí mật 1 lá bài (vuốt màn chắn để xem). 3 lá dư được đặt úp ở giữa bàn.',
+    title: '1. Nhận bài & 3 lá bài úp',
+    desc: 'Mỗi người nhận bí mật 1 lá bài (vuốt màn chắn để xem). 3 lá dư còn lại được đặt làm bài úp.',
   },
   {
     icon: Moon,
@@ -29,7 +29,7 @@ const GAME_STEPS = [
   {
     icon: Vote,
     title: '4. Chỉ tay bỏ phiếu đồng loạt',
-    desc: 'Người nhiều phiếu nhất (≥ 2 phiếu) bị loại. Hòa phiếu ≥ 2 thì cùng bị loại. Nếu ai cũng chỉ 1 phiếu → không ai bị loại!',
+    desc: 'Người có nhiều phiếu nhất sẽ bị loại (hòa phiếu cao nhất thì cùng bị loại). Nếu mọi người chỉ vòng tròn — mỗi người chỉ nhận 1 phiếu — thì không ai bị loại!',
   },
 ];
 

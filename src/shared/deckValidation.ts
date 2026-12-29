@@ -56,7 +56,7 @@ export function validateDeck(selectedDeck: string[], playerCount: number): DeckV
   if (selectedDeck.length !== requiredCards) {
     issues.push({
       code: 'CARD_COUNT',
-      messageVi: `Tổng số thẻ phải bằng đúng ${requiredCards} lá (${playerCount} người + 3 lá giữa bàn). Hiện có ${selectedDeck.length}/${requiredCards} lá.`,
+      messageVi: `Tổng số thẻ phải bằng đúng ${requiredCards} lá (${playerCount} người + 3 lá bài úp). Hiện có ${selectedDeck.length}/${requiredCards} lá.`,
     });
   }
 

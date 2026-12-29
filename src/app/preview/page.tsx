@@ -226,7 +226,7 @@ export default function PreviewPage() {
           {
             stepId: '2',
             stepLabelVi: 'Bầy Ma Sói',
-            messageVi: 'Gia Huy (Sói cô độc) soi giữa bàn #1 → Bợm Nhậu.',
+            messageVi: 'Gia Huy (Sói cô độc) xem bài úp #1 → Bợm Nhậu.',
             tokens: [
               { kind: 'card', roleId: 'Werewolf' },
               { kind: 'player', name: 'Gia Huy' },
@@ -237,7 +237,7 @@ export default function PreviewPage() {
           {
             stepId: '5',
             stepLabelVi: 'Tiên Tri',
-            messageVi: 'Quốc Bảo soi 2 lá giữa bàn.',
+            messageVi: 'Quốc Bảo xem 2 lá bài úp.',
             tokens: [
               { kind: 'card', roleId: 'Seer' },
               { kind: 'player', name: 'Quốc Bảo' },
@@ -303,7 +303,7 @@ export default function PreviewPage() {
       setPreviewNightResult({
         stepId: '5',
         actionType: 'seer_peek',
-        summaryVi: `2 lá giữa bàn là: #${i1 + 1} ${getRoleById(r1).nameVi} và #${i2 + 1} ${getRoleById(r2).nameVi}.`,
+        summaryVi: `2 lá bài úp là: #${i1 + 1} ${getRoleById(r1).nameVi} và #${i2 + 1} ${getRoleById(r2).nameVi}.`,
         revealedCenter: [
           { centerIndex: i1, roleId: r1 },
           { centerIndex: i2, roleId: r2 },

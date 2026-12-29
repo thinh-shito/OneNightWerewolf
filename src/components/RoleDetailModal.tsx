@@ -57,21 +57,15 @@ export function RoleDetailModal({ roleId, onClose }: RoleDetailModalProps) {
                   )}
                   {role.requiresCenterWolf && (
                     <span className="rounded-full border border-red-400/35 bg-red-500/15 px-3 py-1 text-red-200">
-                      +1 Sói Trung Tâm
+                      +1 Lá Sói Úp
                     </span>
                   )}
                 </div>
-                <div className="space-y-2 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-left">
+                <div className="space-y-1.5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-left">
                   <p className="text-[11px] font-bold tracking-wider text-amber-300 uppercase">
-                    Vai này cần làm gì?
+                    Chức năng
                   </p>
                   <p className="text-sm leading-relaxed text-amber-50/95">{role.descriptionVi}</p>
-                  {role.nightPromptVi && (
-                    <div className="rounded-xl border border-indigo-400/30 bg-indigo-950/45 px-3 py-2 text-xs text-indigo-100">
-                      <strong className="text-indigo-200">Khi đến lượt ban đêm:</strong>{' '}
-                      {role.nightPromptVi}
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

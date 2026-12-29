@@ -319,7 +319,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
     for (const actorId of actors) {
       const others = buildWolvesHighlight(state, actorId);
       const summaryVi = isLoneWolf
-        ? 'Bạn là Ma Sói duy nhất đêm nay! Bạn có thể chọn xem 1 lá bài ở giữa bàn.'
+        ? 'Bạn là Ma Sói duy nhất đêm nay! Bạn có thể chọn xem 1 lá bài úp.'
         : `Đồng đội Ma Sói của bạn: ${others
             .map((h) =>
               h.kind === 'dream_wolf'
@@ -378,7 +378,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
         state.stepResults[stepResultKey(stepId, actorId)] = {
           stepId,
           actionType: 'alpha_swap',
-          summaryVi: 'Chọn 1 người chơi không phải Sói để tráo bài của họ với lá Sói Trung Tâm.',
+          summaryVi: 'Chọn 1 người chơi không phải Sói để biến họ thành Sói.',
           eligibleTargetIds: eligible,
           completed: false,
         };
@@ -392,7 +392,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
       const wolves = buildWolvesHighlight(state, actorId);
       const summaryVi =
         wolves.length === 0
-          ? 'Không có Ma Sói nào trên tay người chơi (tất cả Ma Sói đang nằm giữa bàn!).'
+          ? 'Không có Ma Sói nào trên tay người chơi (tất cả Ma Sói đang nằm ở bài úp!).'
           : `Danh sách Ma Sói: ${wolves
               .map((h) =>
                 h.kind === 'dream_wolf'
@@ -445,7 +445,7 @@ export function prepareNightStep(state: EngineGameState, stepIndex: number): voi
           ? `Thợ Xây đồng hành cùng bạn: ${otherMasons
               .map((h) => getPlayerName(state, h.playerId))
               .join(', ')}.`
-          : 'Không có Thợ Xây nào khác thức dậy (lá Thợ Xây còn lại đang ở giữa bàn).';
+          : 'Không có Thợ Xây nào khác thức dậy (lá Thợ Xây còn lại đang ở bài úp).';
 
       state.stepResults[stepResultKey(stepId, actorId)] = {
         stepId,
@@ -688,7 +688,7 @@ export function applyNightAction(
     if (payload.type === 'lone_wolf_skip') {
       const res: NightPersonalResult = {
         ...existing,
-        summaryVi: 'Bạn đã chọn bỏ qua và không xem bài giữa bàn.',
+        summaryVi: 'Bạn đã chọn bỏ qua và không xem bài úp.',
         completed: true,
       };
       state.stepResults[key] = res;
@@ -696,7 +696,7 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} (Sói cô độc) bỏ qua không xem bài giữa bàn.`,
+        messageVi: `${actorName} (Sói cô độc) bỏ qua không xem bài úp.`,
         tokens: [
           { kind: 'card', roleId: state.initialRoles[playerId] ?? 'Werewolf' },
           { kind: 'player', name: actorName },
@@ -709,13 +709,13 @@ export function applyNightAction(
       return { ok: false, errorVi: 'Hành động không hợp lệ cho Sói cô độc.' };
     }
     if (payload.centerIndex < 0 || payload.centerIndex > 2) {
-      return { ok: false, errorVi: 'Chỉ được chọn 1 trong 3 lá giữa bàn.' };
+      return { ok: false, errorVi: 'Chỉ được chọn 1 trong 3 lá bài úp.' };
     }
     const roleId = state.centerCards[payload.centerIndex];
     recordAuraInteraction(state, playerId);
     const res: NightPersonalResult = {
       ...existing,
-      summaryVi: `Lá giữa bàn #${payload.centerIndex + 1} là: ${getRoleById(roleId).nameVi}.`,
+      summaryVi: `Lá bài úp #${payload.centerIndex + 1} là: ${getRoleById(roleId).nameVi}.`,
       revealedCenter: [{ centerIndex: payload.centerIndex, roleId }],
       completed: true,
     };
@@ -724,7 +724,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} (Sói cô độc) soi giữa bàn #${payload.centerIndex + 1} → ${
+      messageVi: `${actorName} (Sói cô độc) xem bài úp #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
       }.`,
       tokens: [
@@ -750,7 +750,7 @@ export function applyNightAction(
       return { ok: false, errorVi: 'Phải chọn 1 người chơi không thuộc phe Sói.' };
     }
     if (!state.hasCenterWolf || state.centerCards.length < 4) {
-      return { ok: false, errorVi: 'Không tìm thấy lá Sói Trung Tâm thứ 4.' };
+      return { ok: false, errorVi: 'Không tìm thấy lá Sói úp thứ 4.' };
     }
     const prevPlayerCard = state.currentCards[payload.targetPlayerId];
     const centerWolfCard = state.centerCards[3];
@@ -762,7 +762,7 @@ export function applyNightAction(
     const res: NightPersonalResult = {
       stepId,
       actionType: 'alpha_swap',
-      summaryVi: `Bạn đã tráo lá Sói Trung Tâm vào tay ${targetName}.`,
+      summaryVi: `Bạn đã biến ${targetName} thành Sói.`,
       doppelgangerCopiedRoleId: existing?.doppelgangerCopiedRoleId ?? null,
       doppelgangerFollowUpAction: null,
       completed: true,
@@ -772,14 +772,14 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} tráo Sói Trung Tâm ↔ ${targetName}.`,
+      messageVi: `${actorName} đã cào ${targetName} thành Sói.`,
       tokens: [
         { kind: 'card', roleId: 'AlphaWerewolf' },
         { kind: 'player', name: actorName },
-        { kind: 'text', text: 'tráo' },
-        { kind: 'card', roleId: centerWolfCard },
-        { kind: 'text', text: '↔' },
+        { kind: 'text', text: 'đã cào' },
         { kind: 'player', name: targetName },
+        { kind: 'text', text: '→' },
+        { kind: 'card', roleId: centerWolfCard },
       ],
     });
     return { ok: true, result: res };
@@ -860,7 +860,7 @@ export function applyNightAction(
     if (payload.type === 'seer_peek_center') {
       const [i1, i2] = payload.centerIndices;
       if (i1 === i2 || i1 < 0 || i1 > 2 || i2 < 0 || i2 > 2) {
-        return { ok: false, errorVi: 'Hãy chọn 2 lá bài khác nhau ở giữa bàn.' };
+        return { ok: false, errorVi: 'Hãy chọn 2 lá bài úp khác nhau.' };
       }
       const r1 = state.centerCards[i1];
       const r2 = state.centerCards[i2];
@@ -868,7 +868,7 @@ export function applyNightAction(
       const res: NightPersonalResult = {
         stepId,
         actionType: 'seer_peek',
-        summaryVi: `2 lá giữa bàn là: #${i1 + 1} ${getRoleById(r1).nameVi} và #${i2 + 1} ${
+        summaryVi: `2 lá bài úp là: #${i1 + 1} ${getRoleById(r1).nameVi} và #${i2 + 1} ${
           getRoleById(r2).nameVi
         }.`,
         revealedCenter: [
@@ -884,7 +884,7 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} soi giữa bàn #${i1 + 1} (${getRoleById(r1).nameVi}) & #${i2 + 1} (${
+        messageVi: `${actorName} xem bài úp #${i1 + 1} (${getRoleById(r1).nameVi}) & #${i2 + 1} (${
           getRoleById(r2).nameVi
         }).`,
         tokens: [
@@ -906,14 +906,14 @@ export function applyNightAction(
       return { ok: false, errorVi: 'Hành động không hợp lệ cho Tiên Tri Tập Sự.' };
     }
     if (payload.centerIndex < 0 || payload.centerIndex > 2) {
-      return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá giữa bàn.' };
+      return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá bài úp.' };
     }
     const roleId = state.centerCards[payload.centerIndex];
     recordAuraInteraction(state, playerId);
     const res: NightPersonalResult = {
       stepId,
       actionType: 'apprentice_seer_peek',
-      summaryVi: `Lá giữa bàn #${payload.centerIndex + 1} là: ${getRoleById(roleId).nameVi}.`,
+      summaryVi: `Lá bài úp #${payload.centerIndex + 1} là: ${getRoleById(roleId).nameVi}.`,
       revealedCenter: [{ centerIndex: payload.centerIndex, roleId }],
       doppelgangerCopiedRoleId: existing?.doppelgangerCopiedRoleId ?? null,
       doppelgangerFollowUpAction: null,
@@ -924,7 +924,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} soi giữa bàn #${payload.centerIndex + 1} → ${
+      messageVi: `${actorName} xem bài úp #${payload.centerIndex + 1} → ${
         getRoleById(roleId).nameVi
       }.`,
       tokens: [
@@ -984,7 +984,7 @@ export function applyNightAction(
   if (expectedAction === 'witch_swap') {
     if (payload.type === 'witch_skip') {
       if (state.witchPendingPeek[playerId] !== undefined) {
-        return { ok: false, errorVi: 'Bạn đã xem bài giữa bàn nên bắt buộc phải chọn 1 người để tráo.' };
+        return { ok: false, errorVi: 'Bạn đã xem bài úp nên bắt buộc phải chọn 1 người để tráo.' };
       }
       const res: NightPersonalResult = {
         stepId,
@@ -1011,10 +1011,10 @@ export function applyNightAction(
 
     if (payload.type === 'witch_peek') {
       if (state.witchPendingPeek[playerId] !== undefined) {
-        return { ok: false, errorVi: 'Bạn đã xem 1 lá giữa bàn rồi. Hãy chọn người để tráo.' };
+        return { ok: false, errorVi: 'Bạn đã xem 1 lá bài úp rồi. Hãy chọn người để tráo.' };
       }
       if (payload.centerIndex < 0 || payload.centerIndex > 2) {
-        return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá giữa bàn.' };
+        return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá bài úp.' };
       }
       const peekedRole = state.centerCards[payload.centerIndex];
       state.witchPendingPeek[playerId] = payload.centerIndex;
@@ -1023,7 +1023,7 @@ export function applyNightAction(
       const res: NightPersonalResult = {
         stepId,
         actionType: 'witch_swap',
-        summaryVi: `Lá giữa bàn #${payload.centerIndex + 1} là ${
+        summaryVi: `Lá bài úp #${payload.centerIndex + 1} là ${
           getRoleById(peekedRole).nameVi
         }. BẮT BUỘC chọn 1 người chơi bất kỳ (kể cả bạn) để tráo lá này vào tay họ.`,
         revealedCenter: [{ centerIndex: payload.centerIndex, roleId: peekedRole }],
@@ -1039,7 +1039,7 @@ export function applyNightAction(
     if (payload.type === 'witch_swap') {
       const centerIndex = state.witchPendingPeek[playerId];
       if (centerIndex === undefined) {
-        return { ok: false, errorVi: 'Hãy xem 1 lá giữa bàn trước khi tráo.' };
+        return { ok: false, errorVi: 'Hãy xem 1 lá bài úp trước khi tráo.' };
       }
       if (!state.currentCards[payload.targetPlayerId]) {
         return { ok: false, errorVi: 'Người chơi không hợp lệ.' };
@@ -1067,7 +1067,7 @@ export function applyNightAction(
         stepId,
         stepLabelVi: labelVi,
         actorId: playerId,
-        messageVi: `${actorName} lấy giữa bàn #${centerIndex + 1} (${
+        messageVi: `${actorName} lấy bài úp #${centerIndex + 1} (${
           getRoleById(centerRole).nameVi
         }) → trao cho ${targetName}.`,
         tokens: [
@@ -1139,7 +1139,7 @@ export function applyNightAction(
       return { ok: false, errorVi: 'Hành động không hợp lệ cho Bợm Nhậu.' };
     }
     if (payload.centerIndex < 0 || payload.centerIndex > 2) {
-      return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá giữa bàn.' };
+      return { ok: false, errorVi: 'Hãy chọn 1 trong 3 lá bài úp.' };
     }
     const myOld = state.currentCards[playerId];
     const centerCard = state.centerCards[payload.centerIndex];
@@ -1150,7 +1150,7 @@ export function applyNightAction(
     const res: NightPersonalResult = {
       stepId,
       actionType: 'drunk_swap',
-      summaryVi: `Bạn đã đổi bài của mình lấy lá giữa bàn #${payload.centerIndex + 1} (không được xem).`,
+      summaryVi: `Bạn đã đổi bài của mình lấy lá bài úp #${payload.centerIndex + 1} (không được xem).`,
       doppelgangerCopiedRoleId: existing?.doppelgangerCopiedRoleId ?? null,
       doppelgangerFollowUpAction: null,
       completed: true,
@@ -1160,7 +1160,7 @@ export function applyNightAction(
       stepId,
       stepLabelVi: labelVi,
       actorId: playerId,
-      messageVi: `${actorName} đổi bài ↔ giữa bàn #${payload.centerIndex + 1}.`,
+      messageVi: `${actorName} đổi bài ↔ bài úp #${payload.centerIndex + 1}.`,
       tokens: [
         { kind: 'card', roleId: 'Drunk' },
         { kind: 'player', name: actorName },

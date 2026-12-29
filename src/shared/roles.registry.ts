@@ -110,10 +110,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'doppelganger_copy',
-    shortRuleVi: 'Xem bài 1 người chơi khác và sao chép vai trò đó.',
+    shortRuleVi: 'Xem bài 1 người khác và biến thành vai đó.',
     descriptionVi:
-      'Thức dậy đầu tiên, chọn xem bài của 1 người chơi khác và biến thành vai đó. Nếu vai sao chép có kỹ năng hành động tức thì (Tiên Tri, Đạo Tặc, Phù Thủy, Kẻ Phá Rối, Bợm Nhậu, Sói Đầu Đàn, Sói Huyền Bí, Tay Sai...), thực hiện ngay trong lượt của mình.',
-    nightPromptVi: 'Chọn 1 người chơi khác để xem bài và sao chép vai trò của họ.',
+      'Xem bài 1 người chơi khác và trở thành vai trò của họ. Nếu vai đó có kỹ năng hành động (như Tiên Tri, Đạo Tặc, Phù Thủy...), bạn dùng luôn ngay lúc đó.',
+    nightPromptVi: 'Chọn 1 người để xem bài và biến thành vai của họ.',
   },
   {
     id: 'Werewolf',
@@ -128,10 +128,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: true,
     wakesWithWolves: true,
     nightActionType: 'werewolf_pack',
-    shortRuleVi: 'Nhận diện đồng đội Sói. Nếu chỉ có 1 Sói, được xem 1 lá giữa bàn.',
+    shortRuleVi: 'Nhận mặt đồng đội Sói. Đi một mình thì được xem 1 lá bài úp.',
     descriptionVi:
-      'Thức dậy cùng bầy Ma Sói để nhận diện đồng đội (gồm cả Sói Mộng Mơ giơ ngón cái). Nếu chỉ có duy nhất 1 Sói thức dậy và không có Sói Mộng Mơ, bạn được xem 1 lá bài úp giữa bàn.',
-    nightPromptVi: 'Quan sát đồng đội Sói của bạn. Nếu là Sói cô độc, chọn 1 lá giữa bàn để xem.',
+      'Mở mắt nhận mặt đồng đội Sói. Nếu chỉ có một mình bạn là Sói, bạn được lật xem 1 lá bài úp.',
+    nightPromptVi: 'Nhìn đồng đội Sói. Nếu chỉ có một mình, chọn xem 1 lá bài úp.',
   },
   {
     id: 'AlphaWerewolf',
@@ -148,10 +148,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: true,
     doppelgangerInstantAction: true,
     nightActionType: 'alpha_swap',
-    shortRuleVi: 'Tráo bài 1 người không phải Sói với lá Sói Trung Tâm thứ 4.',
+    shortRuleVi: 'Biến 1 người không phải Sói thành Sói bằng lá Sói úp.',
     descriptionVi:
-      'Thức dậy cùng bầy Sói, sau đó dậy riêng để chọn 1 người chơi không phải Sói và tráo bài của họ với lá Sói Trung Tâm thứ 4 (không xem bài). Nạn nhân trở thành Sói mà không hề hay biết.',
-    nightPromptVi: 'Chọn 1 người chơi không phải Sói để tráo bài của họ với lá Sói Trung Tâm.',
+      'Nhận mặt bầy Sói, sau đó chọn 1 người không phải Sói để tráo bài của họ với lá Sói úp (không xem bài). Người đó sẽ biến thành Sói mà không biết.',
+    nightPromptVi: 'Chọn 1 người không phải Sói để biến họ thành Sói.',
   },
   {
     id: 'MysticWolf',
@@ -167,10 +167,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: true,
     doppelgangerInstantAction: true,
     nightActionType: 'mystic_peek',
-    shortRuleVi: 'Dậy cùng bầy Sói, sau đó được xem lá bài của 1 người chơi khác.',
-    descriptionVi:
-      'Thức dậy cùng bầy Sói, sau đó dậy riêng để lật xem bí mật lá bài hiện tại của 1 người chơi khác.',
-    nightPromptVi: 'Chọn 1 người chơi khác để lật xem lá bài của họ.',
+    shortRuleVi: 'Nhận mặt bầy Sói rồi xem bài 1 người chơi khác.',
+    descriptionVi: 'Nhận mặt bầy Sói, sau đó được lật xem bài của 1 người chơi khác.',
+    nightPromptVi: 'Chọn 1 người chơi khác để xem bài của họ.',
   },
   {
     id: 'DreamWolf',
@@ -186,9 +185,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     raisesThumbForWolves: true,
     nightActionType: 'none',
-    shortRuleVi: 'Ngủ xuyên đêm, chỉ giơ ngón cái để Sói khác và Tay Sai nhận ra.',
+    shortRuleVi: 'Ngủ suốt đêm; bầy Sói và Tay Sai vẫn nhận ra bạn.',
     descriptionVi:
-      'Thuộc phe Ma Sói nhưng ngủ xuyên đêm và không biết ai là đồng đội. Bầy Ma Sói và Tay Sai sẽ thấy biểu tượng giơ ngón cái 👍 của bạn.',
+      'Ngủ suốt đêm, không biết ai là Sói. Nhưng các Sói khác và Tay Sai sẽ thấy bạn là đồng đội.',
   },
   {
     id: 'Minion',
@@ -204,10 +203,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'minion_peek',
-    shortRuleVi: 'Thấy tất cả Ma Sói; thắng cùng phe Ma Sói ngay cả khi bị loại.',
+    shortRuleVi: 'Biết ai là Sói và bảo vệ họ; thắng cùng phe Sói dù bị loại.',
     descriptionVi:
-      'Thức dậy và thấy tất cả Ma Sói (kể cả Sói Mộng Mơ giơ ngón cái). Ma Sói không biết bạn là ai. Bạn thắng cùng phe Sói dù bản thân có bị loại hay không.',
-    nightPromptVi: 'Ghi nhớ danh sách Ma Sói để bảo vệ họ vào ban ngày.',
+      'Biết ai là Ma Sói, nhưng Ma Sói không biết bạn. Hãy bảo vệ Sói — phe Sói thắng thì bạn thắng, kể cả khi bạn bị loại.',
+    nightPromptVi: 'Ghi nhớ các Ma Sói để bảo vệ họ vào ban ngày.',
   },
   {
     id: 'Mason',
@@ -222,10 +221,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'mason_pack',
-    shortRuleVi: 'Luôn dùng đủ cặp 2 lá. Thức dậy nhận diện Thợ Xây còn lại.',
+    shortRuleVi: 'Mở mắt nhận mặt người Thợ Xây còn lại.',
     descriptionVi:
-      'Bắt buộc đưa vào bộ bài theo cặp 2 lá. Thức dậy để nhận diện người Thợ Xây còn lại (nếu không thấy ai nghĩa là lá Thợ Xây thứ hai đang nằm giữa bàn).',
-    nightPromptVi: 'Nhận diện người Thợ Xây đồng hành cùng bạn.',
+      'Luôn chơi đủ 2 lá. Ban đêm mở mắt nhận mặt người Thợ Xây còn lại để tin tưởng nhau.',
+    nightPromptVi: 'Nhận mặt người Thợ Xây còn lại (nếu có).',
   },
   {
     id: 'Seer',
@@ -241,10 +240,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'seer_peek',
-    shortRuleVi: 'Xem 1 lá bài của người chơi khác HOẶC xem 2 lá giữa bàn.',
-    descriptionVi:
-      'Bạn có thể chọn lật xem lá bài của 1 người chơi bất kỳ HOẶC chọn xem 2 lá bài úp ở giữa bàn.',
-    nightPromptVi: 'Chọn xem 1 người chơi khác HOẶC chọn 2 lá bài ở giữa bàn.',
+    shortRuleVi: 'Xem bài 1 người chơi khác hoặc 2 lá bài úp.',
+    descriptionVi: 'Chọn xem bài của 1 người chơi khác, HOẶC xem 2 lá bài úp.',
+    nightPromptVi: 'Chọn xem bài 1 người chơi khác hoặc 2 lá bài úp.',
   },
   {
     id: 'ApprenticeSeer',
@@ -260,10 +258,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'apprentice_seer_peek',
-    shortRuleVi: 'Xem 1 lá bài úp ở giữa bàn.',
-    descriptionVi:
-      'Thức dậy và chọn lật xem 1 lá bài úp bất kỳ trong 3 lá giữa bàn.',
-    nightPromptVi: 'Chọn 1 lá bài ở giữa bàn để lật xem.',
+    shortRuleVi: 'Xem 1 lá bài úp.',
+    descriptionVi: 'Lật xem 1 lá bài úp bất kỳ.',
+    nightPromptVi: 'Chọn 1 lá bài úp để xem.',
   },
   {
     id: 'Robber',
@@ -279,10 +276,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'robber_swap',
-    shortRuleVi: 'Tráo bài với 1 người chơi khác và xem lá bài mới cướp được.',
+    shortRuleVi: 'Đổi bài với 1 người khác và xem vai mới của mình.',
     descriptionVi:
-      'Chọn 1 người chơi khác để tráo đổi lá bài với bạn, sau đó lật xem lá bài mới vừa cướp được. Phe của bạn từ lúc này theo lá bài mới.',
-    nightPromptVi: 'Chọn 1 người chơi khác để cướp bài và xem vai trò mới của bạn.',
+      'Đổi bài của mình với 1 người chơi khác rồi xem lá bài mới. Bạn sẽ theo phe của lá bài vừa đổi được.',
+    nightPromptVi: 'Chọn 1 người để đổi bài và xem vai mới.',
   },
   {
     id: 'Witch',
@@ -298,10 +295,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'witch_swap',
-    shortRuleVi: 'Có thể xem 1 lá giữa bàn; nếu xem phải tráo lá đó cho 1 người chơi.',
+    shortRuleVi: 'Xem 1 lá bài úp rồi đổi cho 1 người bất kỳ, hoặc bỏ qua.',
     descriptionVi:
-      'Bạn có thể chọn xem 1 lá bài giữa bàn — nếu đã xem thì BẮT BUỘC phải chọn 1 người chơi bất kỳ (kể cả bản thân) để tráo lá bài giữa bàn đó vào tay họ. Hoặc bạn có thể bỏ qua không xem.',
-    nightPromptVi: 'Chọn xem 1 lá giữa bàn (bắt buộc tráo sau khi xem) hoặc bỏ qua.',
+      'Có thể xem 1 lá bài úp; nếu đã xem thì bắt buộc phải đổi lá đó cho 1 người bất kỳ (kể cả mình). Không muốn thì bỏ qua.',
+    nightPromptVi: 'Chọn xem 1 lá bài úp để đổi cho ai đó, hoặc bỏ qua.',
   },
   {
     id: 'Troublemaker',
@@ -317,10 +314,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'troublemaker_swap',
-    shortRuleVi: 'Tráo đổi lá bài của 2 người chơi khác với nhau (không xem).',
-    descriptionVi:
-      'Chọn 2 người chơi khác (không bao gồm bản thân) để tráo đổi lá bài của họ với nhau mà không xem nội dung.',
-    nightPromptVi: 'Chọn đúng 2 người chơi khác để tráo đổi lá bài của họ.',
+    shortRuleVi: 'Đổi bài của 2 người chơi khác cho nhau (không xem).',
+    descriptionVi: 'Đổi bài của 2 người chơi khác cho nhau mà không được xem.',
+    nightPromptVi: 'Chọn 2 người chơi khác để đổi bài của họ cho nhau.',
   },
   {
     id: 'AuraSeer',
@@ -335,10 +331,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'aura_seer_peek',
-    shortRuleVi: 'Thấy những người đã thực sự xem hoặc di chuyển bài trước lượt này.',
+    shortRuleVi: 'Thấy những người đã xem hoặc tráo bài trước lượt mình.',
     descriptionVi:
-      'Thấy biểu tượng giơ ngón cái 👍 ở tất cả người chơi đã thực sự xem hoặc di chuyển lá bài tính đến trước lượt của bạn.',
-    nightPromptVi: 'Quan sát những người chơi đã chạm hoặc xem bài trong đêm.',
+      'Nhìn thấy tất cả những ai đã xem bài hoặc tráo bài trong đêm tính đến trước lượt của bạn.',
+    nightPromptVi: 'Ghi nhớ những người đã đụng vào bài trong đêm.',
   },
   {
     id: 'Drunk',
@@ -354,10 +350,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     wakesWithWolves: false,
     doppelgangerInstantAction: true,
     nightActionType: 'drunk_swap',
-    shortRuleVi: 'Bắt buộc tráo bài của mình với 1 lá giữa bàn (không được xem).',
+    shortRuleVi: 'Đổi bài mình với 1 lá bài úp (không được xem).',
     descriptionVi:
-      'BẮT BUỘC chọn 1 lá bài úp giữa bàn để đổi lấy bài của mình mà không được xem lá bài mới là gì.',
-    nightPromptVi: 'Chọn 1 lá bài giữa bàn để tráo với bài của bạn (không được xem).',
+      'Bắt buộc đổi bài của mình với 1 lá bài úp mà không được xem lá mới là gì.',
+    nightPromptVi: 'Chọn 1 lá bài úp để đổi với bài của bạn.',
   },
   {
     id: 'Insomniac',
@@ -372,10 +368,10 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'insomniac_peek',
-    shortRuleVi: 'Dậy cuối đêm để kiểm tra lại lá bài hiện tại trước mặt mình.',
+    shortRuleVi: 'Xem lại bài của mình vào cuối đêm.',
     descriptionVi:
-      'Thức dậy cuối cùng để tự lật xem lại lá bài hiện đang nằm trước mặt mình (nhờ đó biết mình có bị ai tráo bài trong đêm hay không).',
-    nightPromptVi: 'Kiểm tra lá bài hiện đang nằm trước mặt bạn.',
+      'Dậy cuối đêm để xem lại bài trước mặt mình, kiểm tra xem có bị ai tráo bài không.',
+    nightPromptVi: 'Xem lại lá bài hiện tại của bạn.',
   },
   {
     id: 'Villager',
@@ -390,9 +386,8 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Ngủ xuyên đêm. Dùng suy luận ban ngày để truy tìm Ma Sói.',
-    descriptionVi:
-      'Không có kỹ năng ban đêm. Nhiệm vụ của bạn là lắng nghe lời khai, phân tích mâu thuẫn và bỏ phiếu loại Ma Sói vào ban ngày.',
+    shortRuleVi: 'Ngủ suốt đêm, suy luận để tìm Ma Sói vào ban ngày.',
+    descriptionVi: 'Ngủ suốt đêm, suy luận để tìm Ma Sói vào ban ngày.',
   },
   {
     id: 'Hunter',
@@ -407,9 +402,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Nếu bị loại, người bạn chỉ tay bỏ phiếu cũng sẽ bị loại theo.',
+    shortRuleVi: 'Nếu bị loại, kéo theo luôn người bạn bỏ phiếu.',
     descriptionVi:
-      'Không dậy ban đêm. Khi bỏ phiếu, nếu bạn bị loại thì người chơi mà bạn đang chỉ tay bỏ phiếu cũng sẽ bị loại theo (trừ khi họ được Bảo Vệ che chở).',
+      'Ngủ suốt đêm. Nếu cuối ván bạn bị loại, người bạn bỏ phiếu cũng sẽ bị loại theo.',
   },
   {
     id: 'BodyGuard',
@@ -424,9 +419,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Người bạn bỏ phiếu sẽ được bảo vệ miễn bị loại.',
+    shortRuleVi: 'Người bạn bỏ phiếu được bảo vệ, không bị loại.',
     descriptionVi:
-      'Không dậy ban đêm. Người chơi mà bạn chỉ tay bỏ phiếu sẽ được miễn tử tuyệt đối; nếu người đó có nhiều phiếu nhất thì người có số phiếu cao thứ nhì (tối thiểu 2 phiếu) sẽ chết thay.',
+      'Ngủ suốt đêm. Người bạn bỏ phiếu sẽ được bảo vệ, không thể bị loại. Nếu họ cao phiếu nhất thì người cao phiếu thứ nhì sẽ bị loại thay.',
   },
   {
     id: 'Tanner',
@@ -441,9 +436,9 @@ export const ROLES_REGISTRY: RoleDefinition[] = [
     isWerewolfCard: false,
     wakesWithWolves: false,
     nightActionType: 'none',
-    shortRuleVi: 'Phe thứ 3 độc lập. Bạn chỉ thắng khi chính mình bị loại.',
+    shortRuleVi: 'Phe độc lập — chỉ thắng khi chính mình bị loại.',
     descriptionVi:
-      'Không thuộc phe Dân Làng cũng không thuộc phe Ma Sói. Bạn chỉ giành chiến thắng nếu chính bản thân bị loại (đồng thắng với Dân Làng nếu bị loại cùng lúc với Ma Sói).',
+      'Không thuộc phe Dân hay Sói. Bạn chỉ thắng khi lừa được mọi người bỏ phiếu loại chính mình.',
   },
 ];
 

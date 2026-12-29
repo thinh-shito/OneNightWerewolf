@@ -101,7 +101,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
         {myResult.revealedCenter?.map((item) => (
           <div key={`c-${item.centerIndex}`} className="flex flex-col items-center gap-1.5">
             <span className="text-xs font-semibold text-amber-200">
-              Giữa bàn #{item.centerIndex + 1}
+              Bài úp #{item.centerIndex + 1}
             </span>
             <RoleCard roleId={item.roleId} size="sm" />
           </div>
@@ -228,14 +228,14 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
                 : 'border-white/15 bg-white/5 text-amber-100/80 hover:bg-white/10'
             }`}
           >
-            Bỏ qua (không xem bài giữa bàn)
+            Bỏ qua (không xem bài úp)
           </button>
           {renderConfirmButton(
             selectedSkip
               ? 'Xác nhận bỏ qua'
               : pickedCenter !== null
-              ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}`
-              : 'Chọn 1 lá giữa bàn hoặc Bỏ qua',
+              ? `Xác nhận xem lá bài úp #${pickedCenter + 1}`
+              : 'Chọn 1 lá bài úp hoặc Bỏ qua',
             !selectedSkip && pickedCenter === null,
             () => {
               if (selectedSkip) {
@@ -279,7 +279,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
           </div>
           {renderConfirmButton(
             pickedPlayer
-              ? `Xác nhận tráo Sói Trung Tâm cho ${getPlayerName(pickedPlayer)}`
+              ? `Xác nhận biến ${getPlayerName(pickedPlayer)} thành Sói`
               : 'Chọn 1 người chơi không phải Sói',
             !pickedPlayer,
             () => pickedPlayer && onAction({ type: 'alpha_swap', targetPlayerId: pickedPlayer })
@@ -328,10 +328,10 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
       const confirmLabel = canConfirmPlayer
         ? `Xác nhận soi bài ${getPlayerName(pickedPlayer!)}`
         : canConfirmCenter
-        ? `Xác nhận xem 2 lá giữa bàn (#${selectedCenterIndices[0] + 1}, #${
+        ? `Xác nhận xem 2 lá bài úp (#${selectedCenterIndices[0] + 1}, #${
             selectedCenterIndices[1] + 1
           })`
-        : 'Chọn 1 người chơi hoặc 2 lá giữa bàn';
+        : 'Chọn 1 người chơi hoặc 2 lá bài úp';
 
       return (
         <div className="mt-4 space-y-4">
@@ -362,7 +362,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
 
           <div className="border-t border-white/10 pt-3">
             <p className="mb-2 text-center text-xs font-semibold text-amber-200">
-              Cách 2: Hoặc chọn 2 lá giữa bàn ({selectedCenterIndices.length}/2)
+              Cách 2: Hoặc chọn 2 lá bài úp ({selectedCenterIndices.length}/2)
             </p>
             <div className="flex justify-center gap-3">
               {[0, 1, 2].map((idx) => (
@@ -409,7 +409,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
             ))}
           </div>
           {renderConfirmButton(
-            pickedCenter !== null ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
+            pickedCenter !== null ? `Xác nhận xem lá bài úp #${pickedCenter + 1}` : 'Chọn 1 lá bài úp',
             pickedCenter === null,
             () => pickedCenter !== null && onAction({ type: 'apprentice_seer_peek', centerIndex: pickedCenter })
           )}
@@ -520,8 +520,8 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
             selectedSkip
               ? 'Xác nhận bỏ qua'
               : pickedCenter !== null
-              ? `Xác nhận xem lá giữa bàn #${pickedCenter + 1}`
-              : 'Chọn 1 lá giữa bàn hoặc Bỏ qua',
+              ? `Xác nhận xem lá bài úp #${pickedCenter + 1}`
+              : 'Chọn 1 lá bài úp hoặc Bỏ qua',
             !selectedSkip && pickedCenter === null,
             () => {
               if (selectedSkip) {
@@ -597,7 +597,7 @@ export function NightBoard({ view, onAction, onDone }: NightBoardProps) {
             ))}
           </div>
           {renderConfirmButton(
-            pickedCenter !== null ? `Xác nhận đổi lấy lá giữa bàn #${pickedCenter + 1}` : 'Chọn 1 lá giữa bàn',
+            pickedCenter !== null ? `Xác nhận đổi lấy lá bài úp #${pickedCenter + 1}` : 'Chọn 1 lá bài úp',
             pickedCenter === null,
             () => pickedCenter !== null && onAction({ type: 'drunk_swap', centerIndex: pickedCenter })
           )}

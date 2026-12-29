@@ -53,7 +53,7 @@ function MiniRoleTile({
 function EmptyCenterSlot() {
   return (
     <div
-      aria-label="Lá giữa bàn chưa xem"
+      aria-label="Lá bài úp chưa xem"
       className="h-[54px] w-[40px] shrink-0 rounded-lg border border-white/15 bg-zinc-800/85 shadow-inner"
     />
   );
@@ -310,7 +310,7 @@ export function EndgameSummary({ view, onPlayAgain, onLeave }: EndgameSummaryPro
         {/* 4. Center Cards */}
         <section className="border-t border-white/10 pt-6 text-center">
           <p className="mb-3 text-xs font-semibold tracking-wider text-amber-200/75 uppercase">
-            Bài úp giữa bàn
+            3 lá bài úp
           </p>
           <div className="flex justify-center gap-2.5">
             {endgame.centerCards.map((roleId, idx) => (
@@ -322,7 +322,7 @@ export function EndgameSummary({ view, onPlayAgain, onLeave }: EndgameSummaryPro
                   onClick={() => setInspectRoleId(roleId)}
                 />
                 {idx === 3 && (
-                  <span className="text-[10px] font-semibold text-red-300">Sói Trung Tâm</span>
+                  <span className="text-[10px] font-semibold text-red-300">Lá Sói úp</span>
                 )}
               </div>
             ))}
