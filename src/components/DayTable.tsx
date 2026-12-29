@@ -102,7 +102,7 @@ export function DayTable({ view, clockOffsetMs, onToggleEarlyVote }: DayTablePro
                 <RoleCard
                   roleId={roleId}
                   size="md"
-                  badgeText={count > 1 ? `×${count} lá` : undefined}
+                  badgeText={count > 1 ? `×${count}` : undefined}
                   onClick={() => setInspectRoleId(roleId)}
                   className="!w-full max-w-[180px] transition-transform duration-200 hover:-translate-y-1"
                 />

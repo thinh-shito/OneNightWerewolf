@@ -9,7 +9,8 @@ const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOST ?? '0.0.0.0';
 const port = Number(process.env.PORT ?? 3000);
 
-const app = next({ dev, hostname, port });
+const useWebpack = dev && process.platform === 'darwin' && process.arch === 'x64';
+const app = next({ dev, hostname, port, webpack: useWebpack });
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {

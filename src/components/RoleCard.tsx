@@ -96,6 +96,13 @@ export function RoleCard({
           {/* Inner gilded ornamental frame expanded close to card edges */}
           <div className="pointer-events-none absolute inset-1 z-10 rounded-[14px] border border-amber-200/30 shadow-[inset_0_0_24px_rgba(0,0,0,0.45)]" />
 
+          {/* Top-right count/status badge (e.g. ×2) */}
+          {badgeText && (
+            <div className="pointer-events-none absolute top-2 right-2 z-30 rounded-full border border-amber-300/65 bg-black/80 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200 shadow-md backdrop-blur-sm">
+              {badgeText}
+            </div>
+          )}
+
           {/* Optional top faction badge (hidden by default so cards cleanly show character + name) */}
           {showFactionBadge && (
             <div className="pointer-events-none absolute inset-x-0 top-1.5 z-30 flex items-center justify-center px-2">
@@ -181,11 +188,6 @@ export function RoleCard({
                 <p className="mt-0.5 text-[11px] leading-relaxed text-amber-50/95 sm:text-xs">
                   {role.descriptionVi}
                 </p>
-              </div>
-            )}
-            {badgeText && (
-              <div className="mt-1 inline-block rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                {badgeText}
               </div>
             )}
           </div>

@@ -78,16 +78,14 @@ export function DeckRolesPopupButton({ selectedDeck }: DeckRolesPopupButtonProps
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
                 <div className="grid grid-cols-3 gap-3">
                   {deckCards.map(([roleId, count]) => (
-                    <div key={roleId} className="flex flex-col items-center gap-1.5">
+                    <div key={roleId} className="flex flex-col items-center">
                       <RoleCard
                         roleId={roleId}
                         size="sm"
+                        badgeText={count > 1 ? `×${count}` : undefined}
                         onClick={() => setInspectRoleId(roleId)}
                         className="!w-full"
                       />
-                      <span className="font-mono text-xs font-bold text-amber-100/90">
-                        ×{count}
-                      </span>
                     </div>
                   ))}
                 </div>
