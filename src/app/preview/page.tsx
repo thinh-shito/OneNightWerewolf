@@ -102,7 +102,9 @@ export default function PreviewPage() {
     nightStepSeconds: 15,
   });
   const [curtainRoleId, setCurtainRoleId] = useState<string>('Werewolf');
-  const [nightMode, setNightMode] = useState<'active_seer' | 'active_robber' | 'sleep'>('active_seer');
+  const [nightMode, setNightMode] = useState<
+    'active_seer' | 'active_robber' | 'active_aura' | 'sleep'
+  >('active_seer');
   const [previewNightResult, setPreviewNightResult] = useState<NightPersonalResult | null>(null);
   const [voteTarget, setVoteTarget] = useState<string | null>('p2');
 
@@ -113,18 +115,38 @@ export default function PreviewPage() {
     const activeStepId = nightMode === 'active_robber' ? '6' : '5';
     const foundIdx = dynamicSchedule.findIndex((s) => s.stepId === activeStepId);
     const currentStepIndex = foundIdx >= 0 ? foundIdx : 0;
-    const currentStep = dynamicSchedule[currentStepIndex] ?? {
-      stepId: '2' as const,
-      roleId: 'Werewolf',
-      labelVi: 'Bầy Ma Sói',
-    };
+    const currentStep =
+      nightMode === 'active_aura'
+        ? {
+            stepId: '7-C' as const,
+            roleId: 'AuraSeer',
+            labelVi: 'Tiên Tri Hào Quang',
+          }
+        : dynamicSchedule[currentStepIndex] ?? {
+            stepId: '2' as const,
+            roleId: 'Werewolf',
+            labelVi: 'Bầy Ma Sói',
+          };
 
     const nightActionType: NightActionType | null =
       nightMode === 'active_seer'
         ? 'seer_peek'
         : nightMode === 'active_robber'
         ? 'robber_swap'
+        : nightMode === 'active_aura'
+        ? 'aura_seer_peek'
         : null;
+
+    const auraDemoResult: NightPersonalResult = {
+      stepId: '7-C',
+      actionType: 'aura_seer_peek',
+      summaryVi: 'Các người chơi đã xem hoặc tráo bài trước lượt bạn: Quốc Bảo, Khánh Linh.',
+      highlightedPlayers: [
+        { playerId: 'p2', kind: 'aura_thumb' },
+        { playerId: 'p3', kind: 'aura_thumb' },
+      ],
+      completed: true,
+    };
 
     return {
       roomCode: 'SOI89A',
@@ -152,8 +174,15 @@ export default function PreviewPage() {
             ? getRoleById('Seer').nightPromptVi ?? null
             : nightMode === 'active_robber'
             ? getRoleById('Robber').nightPromptVi ?? null
+            : nightMode === 'active_aura'
+            ? getRoleById('AuraSeer').nightPromptVi ?? null
             : null,
-        myResult: nightMode === 'sleep' ? null : previewNightResult,
+        myResult:
+          nightMode === 'sleep'
+            ? null
+            : nightMode === 'active_aura'
+            ? auraDemoResult
+            : previewNightResult,
         hasCenterWolf: deck.includes('AlphaWerewolf'),
         centerCardCount: deck.includes('AlphaWerewolf') ? 4 : 3,
       },
@@ -441,6 +470,7 @@ export default function PreviewPage() {
             {[
               { id: 'active_seer', label: 'Lượt Tiên Tri' },
               { id: 'active_robber', label: 'Lượt Đạo Tặc' },
+              { id: 'active_aura', label: 'Lượt Tiên Tri Hào Quang' },
               { id: 'sleep', label: 'Màn hình đang ngủ' },
             ].map((m) => (
               <button
