@@ -64,11 +64,7 @@ export function VoteScreen({ view, onCastVote, onForceFinishVoting }: VoteScreen
             </div>
 
             {/* Concise Voting Rules & Tie Tip */}
-            <div className="space-y-2.5 px-2 text-sm leading-relaxed text-amber-100/80">
-              <p>
-                Bạn <strong className="text-amber-50">bắt buộc</strong> phải bỏ phiếu cho người
-                khác (không được tự chọn mình).
-              </p>
+            <div className="space-y-2 px-2 text-sm leading-relaxed text-amber-100/80">
               <p>Để không ai bị loại, mỗi người chỉ được nhận đúng 1 phiếu.</p>
               <p className="text-xs text-amber-200/70">
                 Mẹo: Mọi người cùng bỏ phiếu cho người nằm ngay dưới tên mình trong danh sách.
