@@ -214,6 +214,61 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(p3Reveal.votedForId).toBeNull();
   });
 
+  it('allows players to rename in LOBBY, blocks duplicates, and locks rename after LOBBY', () => {
+    const rm = new RoomManager();
+    const { room, player: p1 } = rm.createRoom('An', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'Binh', 's2').player!;
+    rm.joinRoom(room.roomCode, 'Chi', 's3');
+
+    // Valid rename in LOBBY
+    const okRes = rm.renameMember(room, p2.id, 'Binh Pro');
+    expect(okRes.ok).toBe(true);
+    expect(room.players.find((p) => p.id === p2.id)?.name).toBe('Binh Pro');
+
+    // Duplicate name rejected (case-insensitive)
+    const dupRes = rm.renameMember(room, p2.id, 'an');
+    expect(dupRes.ok).toBe(false);
+
+    // Empty name rejected
+    expect(rm.renameMember(room, p2.id, '   ').ok).toBe(false);
+
+    // Once host opens DECK_SETUP, rename is locked
+    rm.openDeckSetup(room, p1.id);
+    expect(rm.renameMember(room, p2.id, 'NewName').ok).toBe(false);
+  });
+
+  it('allows host to kick players and spectators only in LOBBY/DECK_SETUP, blocking non-host, self-kick, and mid-game kick', () => {
+    const rm = new RoomManager();
+    const { room, player: host } = rm.createRoom('Host', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'P2', 's2').player!;
+    const p3 = rm.joinRoom(room.roomCode, 'P3', 's3').player!;
+    const spec = rm.joinRoom(room.roomCode, 'Spec', 's4', Date.now(), true).spectator!;
+
+    // Non-host and self-kick rejected
+    expect(rm.kickMember(room, p2.id, p3.id).ok).toBe(false);
+    expect(rm.kickMember(room, host.id, host.id).ok).toBe(false);
+
+    // Host kicks player in LOBBY
+    const kickPlayer = rm.kickMember(room, host.id, p3.id);
+    expect(kickPlayer.ok).toBe(true);
+    expect(kickPlayer.kickedName).toBe('P3');
+    expect(kickPlayer.targetSocketId).toBe('s3');
+    expect(room.players.map((p) => p.id)).toEqual([host.id, p2.id]);
+
+    // Re-add p3 and open DECK_SETUP -> kicking spectator in DECK_SETUP succeeds
+    const p3b = rm.joinRoom(room.roomCode, 'P3', 's3b').player!;
+    rm.openDeckSetup(room, host.id);
+    expect(rm.kickMember(room, host.id, spec.id).ok).toBe(true);
+    expect(room.spectators).toHaveLength(0);
+
+    // Start game -> kicking either players or spectators mid-game is blocked
+    const spec2 = rm.joinRoom(room.roomCode, 'Spec2', 's5', Date.now(), true).spectator!;
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+    expect(rm.kickMember(room, host.id, p3b.id).ok).toBe(false);
+    expect(rm.kickMember(room, host.id, spec2.id).ok).toBe(false);
+  });
+
   it('allows Host to cancel an active match back to LOBBY and move AFK player to spectator and back', () => {
     const rm = new RoomManager();
     const { room, player: host } = rm.createRoom('Host', 's1');

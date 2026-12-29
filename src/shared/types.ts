@@ -262,6 +262,14 @@ export interface ClientToServerEvents {
     cb: (res: ActionResponse<ActiveSessionCheckData>) => void
   ) => void;
   'room:leave': (cb?: (res: ActionResponse) => void) => void;
+  'room:rename': (
+    payload: { newName: string },
+    cb?: (res: ActionResponse<{ playerName: string }>) => void
+  ) => void;
+  'room:kick': (
+    payload: { targetId: string },
+    cb?: (res: ActionResponse) => void
+  ) => void;
   'room:add_bot': (cb?: (res: ActionResponse) => void) => void;
   'room:cancel_game': (cb?: (res: ActionResponse) => void) => void;
   'room:move_to_spectator': (

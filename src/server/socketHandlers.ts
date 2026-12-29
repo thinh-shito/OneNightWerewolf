@@ -222,6 +222,38 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       }
     });
 
+    socket.on('room:rename', ({ newName }, cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.renameMember(ctx.room, ctx.playerId, newName);
+      if (!res.ok || !res.newName) {
+        cb?.({ ok: false, errorVi: res.errorVi });
+        return;
+      }
+      cb?.({ ok: true, data: { playerName: res.newName } });
+      if (res.oldName && res.oldName !== res.newName) {
+        broadcastToast(ctx.room, `${res.oldName} đã đổi tên thành ${res.newName}.`, 'info');
+      }
+      broadcastRoomState(ctx.room);
+    });
+
+    socket.on('room:kick', ({ targetId }, cb) => {
+      const ctx = getActorRoom();
+      if (!ctx) return cb?.({ ok: false, errorVi: 'Bạn chưa ở trong phòng.' });
+      const res = roomManager.kickMember(ctx.room, ctx.playerId, targetId);
+      cb?.({ ok: res.ok, errorVi: res.errorVi });
+      if (!res.ok) return;
+
+      if (res.targetSocketId) {
+        io.to(res.targetSocketId).emit('room:closed', {
+          reasonVi: 'Bạn đã bị Chủ phòng mời ra khỏi phòng.',
+        });
+        io.sockets.sockets.get(res.targetSocketId)?.leave(ctx.room.roomCode);
+      }
+      broadcastToast(ctx.room, `${res.kickedName} đã bị Chủ phòng mời ra khỏi phòng.`, 'warning');
+      broadcastRoomState(ctx.room);
+    });
+
     socket.on('room:add_bot', (cb) => {
       if (process.env.NODE_ENV === 'production') {
         cb?.({ ok: false, errorVi: 'Tính năng Bot Test chỉ khả dụng ở môi trường phát triển.' });

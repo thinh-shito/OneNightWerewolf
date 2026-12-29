@@ -13,6 +13,7 @@ import {
   LogOut,
   UserPlus,
   Users,
+  UserX,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ interface RoomRosterButtonProps {
   onCancelGame?: () => void;
   onMoveToSpectator?: (targetPlayerId: string) => void;
   onMoveToPlayer?: (targetSpectatorId: string) => void;
+  onKick?: (targetId: string) => void;
   onLeave: () => void;
 }
 
@@ -31,6 +33,7 @@ export function RoomRosterButton({
   onCancelGame,
   onMoveToSpectator,
   onMoveToPlayer,
+  onKick,
   onLeave,
 }: RoomRosterButtonProps) {
   const [open, setOpen] = useState(false);
@@ -193,6 +196,17 @@ export function RoomRosterButton({
                                   <Eye className="h-3 w-3" />
                                 </button>
                               )}
+                            {canSwitchSeats && isHost && onKick && p.id !== view.myPlayerId && (
+                              <button
+                                type="button"
+                                onClick={() => onKick(p.id)}
+                                title="Mời ra khỏi phòng"
+                                aria-label={`Mời ${p.name} ra khỏi phòng`}
+                                className="inline-flex h-7 items-center justify-center rounded-lg border border-red-400/35 bg-red-950/50 px-1.5 text-red-200 hover:bg-red-900/60"
+                              >
+                                <UserX className="h-3 w-3" />
+                              </button>
+                            )}
                             {p.isConnected ? (
                               <span className="h-2 w-2 rounded-full bg-emerald-400" />
                             ) : (
@@ -246,6 +260,17 @@ export function RoomRosterButton({
                                   <UserPlus className="h-3 w-3" />
                                 </button>
                               )}
+                            {canSwitchSeats && isHost && onKick && s.id !== view.myPlayerId && (
+                              <button
+                                type="button"
+                                onClick={() => onKick(s.id)}
+                                title="Mời ra khỏi phòng"
+                                aria-label={`Mời ${s.name} ra khỏi phòng`}
+                                className="inline-flex h-7 items-center justify-center rounded-lg border border-red-400/35 bg-red-950/50 px-1.5 text-red-200 hover:bg-red-900/60"
+                              >
+                                <UserX className="h-3 w-3" />
+                              </button>
+                            )}
                             {s.isConnected ? (
                               <span className="h-2 w-2 rounded-full bg-sky-400" />
                             ) : (

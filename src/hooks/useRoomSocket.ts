@@ -130,6 +130,7 @@ export function useRoomSocket(roomCode?: string) {
   } | null>(null);
   const [needsJoin, setNeedsJoin] = useState(false);
   const [reconnecting, setReconnecting] = useState(Boolean(roomCode));
+  const [closedReasonVi, setClosedReasonVi] = useState<string | null>(null);
 
   useEffect(() => {
     const socket: TypedClientSocket = io({
@@ -193,6 +194,14 @@ export function useRoomSocket(roomCode?: string) {
 
     socket.on('room:toast', (nextToast) => {
       setToast(nextToast);
+    });
+
+    socket.on('room:closed', ({ reasonVi }) => {
+      if (roomCode) clearRoomSession(roomCode);
+      setView(null);
+      setNeedsJoin(false);
+      setReconnecting(false);
+      setClosedReasonVi(reasonVi);
     });
 
     return () => {
@@ -321,7 +330,37 @@ export function useRoomSocket(roomCode?: string) {
     await emitSimple('room:leave');
   }, [emitSimple, roomCode]);
 
+  const renameSelf = useCallback(
+    (newName: string): Promise<ActionResponse<{ playerName: string }>> =>
+      new Promise((resolve) => {
+        if (!socketRef.current) {
+          resolve({ ok: false, errorVi: 'Chưa kết nối máy chủ.' });
+          return;
+        }
+        socketRef.current.emit('room:rename', { newName }, (res) => {
+          if (res?.ok && res.data?.playerName) {
+            if (roomCode) {
+              const stored = loadRoomSession(roomCode);
+              if (stored) {
+                saveRoomSession({ ...stored, playerName: res.data.playerName });
+              } else if (typeof window !== 'undefined') {
+                localStorage.setItem('onuw_last_player_name', res.data.playerName);
+              }
+            }
+          } else if (res?.errorVi) {
+            showToast(res.errorVi, 'warning');
+          }
+          resolve(res ?? { ok: false, errorVi: 'Không thể đổi tên.' });
+        });
+      }),
+    [roomCode, showToast]
+  );
+
   const addBot = useCallback(() => emitSimple('room:add_bot'), [emitSimple]);
+  const kickMember = useCallback(
+    (targetId: string) => emitSimple('room:kick', { targetId }),
+    [emitSimple]
+  );
   const cancelGame = useCallback(() => emitSimple('room:cancel_game'), [emitSimple]);
   const moveToSpectator = useCallback(
     (targetPlayerId: string) => emitSimple('room:move_to_spectator', { targetPlayerId }),
@@ -369,10 +408,13 @@ export function useRoomSocket(roomCode?: string) {
     showToast,
     needsJoin,
     reconnecting,
+    closedReasonVi,
     createRoom,
     joinRoom,
     checkSession,
     leaveRoom,
+    renameSelf,
+    kickMember,
     addBot,
     cancelGame,
     moveToSpectator,

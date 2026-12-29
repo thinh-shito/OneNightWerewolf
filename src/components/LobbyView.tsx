@@ -8,18 +8,23 @@ import {
   Crown,
   Eye,
   LogOut,
+  Pencil,
   QrCode,
   Sparkles,
   UserPlus,
   Users,
+  UserX,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import type { ClientGameView } from '@/shared/types';
+import type { ActionResponse, ClientGameView } from '@/shared/types';
 
 interface LobbyViewProps {
   view: ClientGameView;
   onOpenDeckSetup: () => void;
+  onRename?: (newName: string) => Promise<ActionResponse<{ playerName: string }>>;
+  onKick?: (targetId: string) => void;
   onAddBot?: () => void;
   onMoveToSpectator?: (targetPlayerId: string) => void;
   onMoveToPlayer?: (targetSpectatorId: string) => void;
@@ -29,6 +34,8 @@ interface LobbyViewProps {
 export function LobbyView({
   view,
   onOpenDeckSetup,
+  onRename,
+  onKick,
   onAddBot,
   onMoveToSpectator,
   onMoveToPlayer,
@@ -36,10 +43,39 @@ export function LobbyView({
 }: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [savingName, setSavingName] = useState(false);
 
   const me = view.players.find((p) => p.id === view.myPlayerId);
+  const mySpectator = view.spectators.find((s) => s.id === view.myPlayerId);
+  const myCurrentName = me?.name ?? mySpectator?.name ?? '';
   const isHost = Boolean(me?.isHost);
   const canStart = view.players.length >= 3 && view.players.length <= 10;
+
+  const startEditingName = () => {
+    setDraftName(myCurrentName);
+    setEditingName(true);
+  };
+
+  const submitRename = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!onRename) return;
+    const trimmed = draftName.trim();
+    if (!trimmed || trimmed === myCurrentName) {
+      setEditingName(false);
+      return;
+    }
+    setSavingName(true);
+    try {
+      const res = await onRename(trimmed);
+      if (res.ok) {
+        setEditingName(false);
+      }
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const inviteUrl =
     typeof window !== 'undefined'
@@ -147,16 +183,65 @@ export function LobbyView({
                   : 'border-white/10 bg-black/30'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-200">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-200">
                   {idx + 1}
                 </span>
-                <span className="font-medium text-amber-50">
-                  {p.name}
-                  {p.id === view.myPlayerId && (
-                    <span className="ml-1.5 text-xs text-amber-300">(Bạn)</span>
-                  )}
-                </span>
+                {p.id === view.myPlayerId && editingName ? (
+                  <form
+                    onSubmit={submitRename}
+                    className="flex min-w-0 flex-1 items-center gap-1.5"
+                  >
+                    <input
+                      type="text"
+                      maxLength={24}
+                      autoFocus
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setEditingName(false);
+                      }}
+                      placeholder="Nhập tên mới..."
+                      className="min-h-9 min-w-0 flex-1 rounded-lg border border-amber-400/60 bg-black/65 px-2.5 text-sm text-amber-50 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingName}
+                      aria-label="Lưu tên mới"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                    >
+                      <Check className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingName(false)}
+                      aria-label="Hủy đổi tên"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-amber-100/80 hover:bg-white/10"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-medium text-amber-50">
+                      {p.name}
+                      {p.id === view.myPlayerId && (
+                        <span className="ml-1.5 text-xs text-amber-300">(Bạn)</span>
+                      )}
+                    </span>
+                    {p.id === view.myPlayerId && onRename && (
+                      <button
+                        type="button"
+                        onClick={startEditingName}
+                        title="Đổi tên hiển thị"
+                        aria-label="Đổi tên hiển thị"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-300/30 bg-amber-500/15 text-amber-200 transition hover:bg-amber-500/25"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
@@ -185,6 +270,17 @@ export function LobbyView({
                       <span className="hidden sm:inline">Ra thính giả</span>
                     </button>
                   )}
+                {isHost && onKick && p.id !== view.myPlayerId && (
+                  <button
+                    type="button"
+                    onClick={() => onKick(p.id)}
+                    title="Mời ra khỏi phòng"
+                    aria-label={`Mời ${p.name} ra khỏi phòng`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-400/35 bg-red-950/45 text-red-200 transition hover:bg-red-900/60"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 {p.isConnected ? (
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                 ) : (
@@ -210,26 +306,88 @@ export function LobbyView({
               {view.spectators.map((s) => (
                 <li
                   key={s.id}
-                  className="flex min-h-11 items-center justify-between rounded-xl border border-sky-400/20 bg-sky-950/20 px-3 py-1.5 text-xs"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-sky-400/20 bg-sky-950/20 px-3 py-1.5 text-xs"
                 >
-                  <span className="font-medium text-sky-100">
-                    {s.name}
-                    {s.id === view.myPlayerId && (
-                      <span className="ml-1 text-sky-300">(Bạn)</span>
-                    )}
-                  </span>
-                  {onMoveToPlayer &&
-                    view.players.length < 10 &&
-                    (isHost || s.id === view.myPlayerId) && (
+                  {s.id === view.myPlayerId && editingName ? (
+                    <form
+                      onSubmit={submitRename}
+                      className="flex min-w-0 flex-1 items-center gap-1.5"
+                    >
+                      <input
+                        type="text"
+                        maxLength={24}
+                        autoFocus
+                        value={draftName}
+                        onChange={(e) => setDraftName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditingName(false);
+                        }}
+                        placeholder="Nhập tên mới..."
+                        className="min-h-8 min-w-0 flex-1 rounded-lg border border-sky-400/60 bg-black/65 px-2 text-xs text-amber-50 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingName}
+                        aria-label="Lưu tên mới"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
                       <button
                         type="button"
-                        onClick={() => onMoveToPlayer(s.id)}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-900/60"
+                        onClick={() => setEditingName(false)}
+                        aria-label="Hủy đổi tên"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-amber-100/80"
                       >
-                        <UserPlus className="h-3 w-3" />
-                        Vào chơi
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium text-sky-100">
+                        {s.name}
+                        {s.id === view.myPlayerId && (
+                          <span className="ml-1 text-sky-300">(Bạn)</span>
+                        )}
+                      </span>
+                      {s.id === view.myPlayerId && onRename && (
+                        <button
+                          type="button"
+                          onClick={startEditingName}
+                          title="Đổi tên hiển thị"
+                          aria-label="Đổi tên hiển thị"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sky-300/30 bg-sky-500/15 text-sky-200 transition hover:bg-sky-500/25"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {onMoveToPlayer &&
+                      view.players.length < 10 &&
+                      (isHost || s.id === view.myPlayerId) && (
+                        <button
+                          type="button"
+                          onClick={() => onMoveToPlayer(s.id)}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-950/50 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-900/60"
+                        >
+                          <UserPlus className="h-3 w-3" />
+                          Vào chơi
+                        </button>
+                      )}
+                    {isHost && onKick && s.id !== view.myPlayerId && (
+                      <button
+                        type="button"
+                        onClick={() => onKick(s.id)}
+                        title="Mời ra khỏi phòng"
+                        aria-label={`Mời ${s.name} ra khỏi phòng`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-400/35 bg-red-950/45 text-red-200 transition hover:bg-red-900/60"
+                      >
+                        <UserX className="h-3.5 w-3.5" />
                       </button>
                     )}
+                  </div>
                 </li>
               ))}
             </ul>

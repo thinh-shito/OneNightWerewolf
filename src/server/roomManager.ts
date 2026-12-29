@@ -542,6 +542,111 @@ export class RoomManager {
 
   // --- Phase Transitions ---
 
+  renameMember(
+    room: ServerRoom,
+    actorId: string,
+    newName: string
+  ): { ok: boolean; errorVi?: string; oldName?: string; newName?: string } {
+    if (room.phase !== 'LOBBY') {
+      return { ok: false, errorVi: 'Chỉ có thể đổi tên khi đang ở Sảnh Chờ.' };
+    }
+    const cleanName = newName.trim().slice(0, 24);
+    if (!cleanName) {
+      return { ok: false, errorVi: 'Tên hiển thị không được để trống.' };
+    }
+
+    const member =
+      room.players.find((p) => p.id === actorId) ??
+      room.spectators.find((s) => s.id === actorId);
+    if (!member) {
+      return { ok: false, errorVi: 'Không tìm thấy thành viên trong phòng.' };
+    }
+
+    if (member.name === cleanName) {
+      return { ok: true, oldName: member.name, newName: cleanName };
+    }
+
+    const lower = cleanName.toLowerCase();
+    const duplicate =
+      room.players.some((p) => p.id !== actorId && p.name.toLowerCase() === lower) ||
+      room.spectators.some((s) => s.id !== actorId && s.name.toLowerCase() === lower);
+    if (duplicate) {
+      return { ok: false, errorVi: 'Tên này đã có người dùng trong phòng, hãy chọn tên khác.' };
+    }
+
+    const oldName = member.name;
+    member.name = cleanName;
+    this.touch(room);
+    return { ok: true, oldName, newName: cleanName };
+  }
+
+  kickMember(
+    room: ServerRoom,
+    actorId: string,
+    targetId: string
+  ): {
+    ok: boolean;
+    errorVi?: string;
+    kickedName?: string;
+    targetSocketId?: string | null;
+    wasSpectator?: boolean;
+  } {
+    if (room.hostPlayerId !== actorId) {
+      return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền mời người khác ra khỏi phòng.' };
+    }
+    if (actorId === targetId) {
+      return { ok: false, errorVi: 'Bạn không thể tự mời chính mình ra khỏi phòng.' };
+    }
+    if (room.phase !== 'LOBBY' && room.phase !== 'DECK_SETUP') {
+      return {
+        ok: false,
+        errorVi: 'Chỉ có thể mời thành viên ra khi chưa bắt đầu ván (ở Sảnh Chờ hoặc Chọn Vai Trò).',
+      };
+    }
+
+    const specIdx = room.spectators.findIndex((s) => s.id === targetId);
+    if (specIdx !== -1) {
+      const [spec] = room.spectators.splice(specIdx, 1);
+      if (spec.socketId) this.socketIndex.delete(spec.socketId);
+      this.touch(room);
+      return {
+        ok: true,
+        kickedName: spec.name,
+        targetSocketId: spec.socketId,
+        wasSpectator: true,
+      };
+    }
+
+    const playerIdx = room.players.findIndex((p) => p.id === targetId);
+    if (playerIdx === -1) {
+      return { ok: false, errorVi: 'Không tìm thấy thành viên này trong phòng.' };
+    }
+
+    const [player] = room.players.splice(playerIdx, 1);
+    if (player.disconnectTimer) {
+      clearTimeout(player.disconnectTimer);
+      player.disconnectTimer = undefined;
+    }
+    if (player.socketId) this.socketIndex.delete(player.socketId);
+
+    if (room.players.length < 3 && room.phase === 'DECK_SETUP') {
+      room.phase = 'LOBBY';
+    } else if (room.players.length >= 3) {
+      const check = validateDeck(room.selectedDeck, room.players.length);
+      if (!check.valid) {
+        room.selectedDeck = getRecommendedDeck(room.players.length);
+      }
+    }
+
+    this.touch(room);
+    return {
+      ok: true,
+      kickedName: player.name,
+      targetSocketId: player.socketId,
+      wasSpectator: false,
+    };
+  }
+
   openDeckSetup(room: ServerRoom, actorId: string): { ok: boolean; errorVi?: string } {
     if (room.hostPlayerId !== actorId) {
       return { ok: false, errorVi: 'Chỉ Chủ phòng mới có quyền thiết lập bộ bài.' };

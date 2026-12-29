@@ -29,8 +29,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
     toast,
     needsJoin,
     reconnecting,
+    closedReasonVi,
     joinRoom,
     leaveRoom,
+    renameSelf,
+    kickMember,
     addBot,
     cancelGame,
     moveToSpectator,
@@ -116,6 +119,24 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
         )}
       </AnimatePresence>
 
+      {/* Kicked / Room Closed Screen */}
+      {closedReasonVi && !view && (
+        <div className="flex min-h-dvh items-center justify-center px-4 py-8">
+          <div className="gilded-panel w-full max-w-sm rounded-3xl p-6 text-center">
+            <h1 className="font-display text-2xl font-bold text-amber-50">Đã rời khỏi phòng</h1>
+            <p className="mt-2 text-sm text-amber-100/85">{closedReasonVi}</p>
+            <button
+              type="button"
+              onClick={() => router.push('/')}
+              className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-sm font-bold text-zinc-950"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Về trang chủ
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Reconnecting State */}
       {reconnecting && !view && (
         <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
@@ -197,6 +218,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
             onCancelGame={cancelGame}
             onMoveToSpectator={moveToSpectator}
             onMoveToPlayer={moveToPlayer}
+            onKick={kickMember}
             onLeave={handleLeave}
           />
           {view.phase !== 'LOBBY' && view.phase !== 'DECK_SETUP' && (
@@ -214,6 +236,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomCode: strin
             <LobbyView
               view={view}
               onOpenDeckSetup={openDeckSetup}
+              onRename={renameSelf}
+              onKick={kickMember}
               onAddBot={addBot}
               onMoveToSpectator={moveToSpectator}
               onMoveToPlayer={moveToPlayer}
