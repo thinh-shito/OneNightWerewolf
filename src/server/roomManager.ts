@@ -176,7 +176,7 @@ export class RoomManager {
     }
     player.socketId = socketId;
     player.isConnected = true;
-    if (deviceId && !player.deviceId) {
+    if (deviceId) {
       player.deviceId = deviceId;
     }
     this.touch(room, now);
@@ -201,7 +201,7 @@ export class RoomManager {
     }
     spectator.socketId = socketId;
     spectator.isConnected = true;
-    if (deviceId && !spectator.deviceId) {
+    if (deviceId) {
       spectator.deviceId = deviceId;
     }
     this.touch(room, now);
@@ -243,7 +243,10 @@ export class RoomManager {
     const sessionToken = identity?.sessionToken;
     const deviceId = identity?.deviceId;
 
-    // 1. Reclaim existing seat if the same device or sessionToken is returning
+    // 1. Reclaim existing seat if:
+    //    - matching sessionToken, OR
+    //    - matching deviceId (same name or disconnected), OR
+    //    - exact same name for a currently disconnected human seat (e.g. Zalo/Messenger -> Safari/Chrome)
     const existingPlayer =
       (sessionToken ? room.players.find((p) => p.sessionToken === sessionToken) : undefined) ??
       (deviceId
@@ -252,7 +255,8 @@ export class RoomManager {
               p.deviceId === deviceId &&
               (p.name.toLowerCase() === lowerName || !p.isConnected)
           )
-        : undefined);
+        : undefined) ??
+      room.players.find((p) => !p.isBot && !p.isConnected && p.name.toLowerCase() === lowerName);
 
     if (existingPlayer) {
       this.bindPlayerSocket(room, existingPlayer, socketId, now, deviceId);
@@ -267,7 +271,8 @@ export class RoomManager {
               s.deviceId === deviceId &&
               (s.name.toLowerCase() === lowerName || !s.isConnected)
           )
-        : undefined);
+        : undefined) ??
+      room.spectators.find((s) => !s.isConnected && s.name.toLowerCase() === lowerName);
 
     if (existingSpectator) {
       this.bindSpectatorSocket(room, existingSpectator, socketId, now, deviceId);

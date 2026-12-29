@@ -154,6 +154,17 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(fallbackRecon.ok).toBe(true);
     expect(fallbackRecon.player?.id).toBe(p2Res.player!.id);
 
+    // Cross-browser handoff (e.g. Zalo in-app browser -> Safari/Chrome):
+    // When original seat is disconnected, typing exact same name on new browser reclaims seat & updates deviceId
+    rm.markDisconnected('s2-third');
+    const crossBrowser = rm.joinRoom(room.roomCode, 'Binh', 's2-safari', 6000, false, {
+      deviceId: 'dev-binh-safari',
+    });
+    expect(crossBrowser.ok).toBe(true);
+    expect(crossBrowser.reclaimed).toBe(true);
+    expect(crossBrowser.player?.id).toBe(p2Res.player!.id);
+    expect(crossBrowser.player?.deviceId).toBe('dev-binh-safari');
+
     // Anti-cheat: deviceId never leaks in projected view
     const viewJson = JSON.stringify(rm.projectRoomForPlayer(room, host.id));
     expect(viewJson).not.toContain('dev-an');
