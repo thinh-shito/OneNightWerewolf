@@ -172,6 +172,36 @@ describe('RoomManager - Isolation, Reconnect, Host Migration, GC & Anti-Cheat', 
     expect(viewJson).not.toContain('dev-chi');
   });
 
+  it('requires 100% of players (including temporarily disconnected ones) to vote before ending the game', () => {
+    const rm = new RoomManager();
+    const { room, player: p1 } = rm.createRoom('P1', 's1');
+    const p2 = rm.joinRoom(room.roomCode, 'P2', 's2').player!;
+    const p3 = rm.joinRoom(room.roomCode, 'P3', 's3').player!;
+
+    room.selectedDeck = ['Werewolf', 'Seer', 'Robber', 'Troublemaker', 'Drunk', 'Insomniac'];
+    rm.startCurtainPeek(room, () => 0.1);
+    rm.startVotingPhase(room);
+
+    // No countdown timeout during VOTING
+    expect(room.phaseEndsAt).toBeNull();
+
+    // Even if p3 temporarily disconnects, voting must NOT finish until p3 also votes
+    rm.markDisconnected('s3');
+    const v1 = rm.handleCastVote(room, p1.id, p2.id);
+    expect(v1.ok).toBe(true);
+    expect(v1.allVoted).toBe(false);
+
+    const v2 = rm.handleCastVote(room, p2.id, p1.id);
+    expect(v2.ok).toBe(true);
+    expect(v2.allVoted).toBe(false);
+
+    // Once p3 reconnects and casts vote, allVoted becomes true
+    rm.reconnectPlayer(room.roomCode, p3.sessionToken, 's3-new');
+    const v3 = rm.handleCastVote(room, p3.id, p1.id);
+    expect(v3.ok).toBe(true);
+    expect(v3.allVoted).toBe(true);
+  });
+
   it('allows Host to cancel an active match back to LOBBY and move AFK player to spectator and back', () => {
     const rm = new RoomManager();
     const { room, player: host } = rm.createRoom('Host', 's1');

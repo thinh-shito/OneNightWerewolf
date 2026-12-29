@@ -1,27 +1,20 @@
 'use client';
 
-import { Clock, Eye } from 'lucide-react';
-import { useSyncedCountdown } from '@/hooks/useRoomSocket';
+import { Eye } from 'lucide-react';
 import type { ClientGameView } from '@/shared/types';
 
 interface VoteScreenProps {
   view: ClientGameView;
-  clockOffsetMs: number;
+  clockOffsetMs?: number;
   onCastVote: (targetPlayerId: string) => void;
 }
 
-export function VoteScreen({ view, clockOffsetMs, onCastVote }: VoteScreenProps) {
-  const secondsLeft = useSyncedCountdown(view.phaseEndsAt, clockOffsetMs);
-
+export function VoteScreen({ view, onCastVote }: VoteScreenProps) {
   return (
     <div className="moonlit-bg min-h-[calc(100dvh-64px)] w-full px-4 py-4 pb-10">
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 text-center">
-        {/* Centered Header + Countdown */}
+        {/* Centered Header */}
         <div className="flex flex-col items-center gap-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-red-400/45 bg-red-950/60 px-3 py-1 font-mono text-xs font-bold text-red-200">
-            <Clock className="h-3.5 w-3.5" />
-            {secondsLeft}s
-          </div>
           <h1 className="font-display mt-1 text-4xl font-bold text-amber-50">
             Ngừng thảo luận!
           </h1>

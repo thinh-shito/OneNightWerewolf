@@ -770,7 +770,7 @@ export class RoomManager {
 
   startVotingPhase(room: ServerRoom, now: number = Date.now()): void {
     room.phase = 'VOTING';
-    room.phaseEndsAt = now + VOTING_SECONDS * 1000;
+    room.phaseEndsAt = null;
     if (room.game) {
       room.game.votes = {};
       // Dev Bot players cast a random valid non-self vote automatically
@@ -797,9 +797,8 @@ export class RoomManager {
     const res = castVote(room.game, voterId, targetPlayerId);
     if (!res.ok) return res;
     this.touch(room);
-    const connectedIds = room.players.filter((p) => p.isConnected).map((p) => p.id);
     const allVoted =
-      connectedIds.length > 0 && connectedIds.every((id) => Boolean(room.game!.votes[id]));
+      room.players.length > 0 && room.players.every((p) => Boolean(room.game!.votes[p.id]));
     return { ok: true, allVoted };
   }
 

@@ -76,18 +76,6 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
       roomManager.startVotingPhase(room);
       broadcastToast(room, 'Hết giờ thảo luận! Hãy chỉ tay bỏ phiếu ngay.', 'warning');
       broadcastRoomState(room);
-      scheduleVotingTimeout(room);
-    }, delay);
-  };
-
-  const scheduleVotingTimeout = (room: ServerRoom) => {
-    clearPhaseTimer(room);
-    if (!room.phaseEndsAt) return;
-    const delay = Math.max(0, room.phaseEndsAt - Date.now());
-    room.phaseTimer = setTimeout(() => {
-      if (room.phase !== 'VOTING') return;
-      roomManager.finishVotingToEndgame(room);
-      broadcastRoomState(room);
     }, delay);
   };
 
@@ -444,7 +432,6 @@ export function registerSocketHandlers(io: TypedIO, roomManager: RoomManager): v
         roomManager.startVotingPhase(ctx.room);
         broadcastToast(ctx.room, 'Tất cả đã đồng ý! Chuyển sang giai đoạn Bỏ Phiếu.', 'warning');
         broadcastRoomState(ctx.room);
-        scheduleVotingTimeout(ctx.room);
         cb?.({ ok: true });
         return;
       }
